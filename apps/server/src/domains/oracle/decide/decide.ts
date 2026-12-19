@@ -34,6 +34,7 @@ import {
 import {
   APPLIANCE_STEMS,
   APPLIANCE_TIME_STEMS,
+  EUROSTAT_EUROPEAN_COUNTRIES,
   EUROSTAT_GEOGRAPHIES,
   GENUS_WORDS,
   GREETING_WORDS,
@@ -1626,6 +1627,21 @@ export function decide(
     } else if (namedPeriod?.kind === 'lastDays' && (namedPeriod.days ?? 0) >= 60) {
       // Два месяца и больше — месячный ряд Евростата.
       twinChoice = 'eurostat.inflation'
+    } else if (
+      aliasSources.size === 0 &&
+      question.tokens.some((token) => token.word.startsWith('европ')) &&
+      namedEconomies.every((code) => EUROSTAT_EUROPEAN_COUNTRIES.has(code))
+    ) {
+      // «Где в Европе инфляция выше всего» — европейская статистика Евростата.
+      twinChoice = 'eurostat.inflation'
+    } else if (aliasSources.size === 0 && namedEconomies.length > 0) {
+      // Без периода и источника: ЕС/ЕАСТ — свежий месячный Евростат,
+      // остальные страны (Турция, Аргентина и др.) — годовой Всемирный банк.
+      if (namedEconomies.every((code) => EUROSTAT_EUROPEAN_COUNTRIES.has(code))) {
+        twinChoice = 'eurostat.inflation'
+      } else if (namedEconomies.every((code) => !EUROSTAT_EUROPEAN_COUNTRIES.has(code))) {
+        twinChoice = 'macro.inflation'
+      }
     }
     if (twinChoice != null) {
       metric = { ...metric, choice: twinChoice }
@@ -1646,6 +1662,49 @@ export function decide(
       metric = { ...metric, choice: worldTwin }
       familySwapped = true
     }
+  }
+
+  // «Где цены растут быстрее всех» — инфляция по странам мира, а не доля
+  // топлива или цена электричества: «цены растут» без предмета цен.
+  const priceRiseWord =
+    question.tokens.some(
+      (token) =>
+        (token.word.startsWith('цен') &&
+          !token.word.startsWith('цент') &&
+          !token.word.startsWith('ценз')) ||
+        token.word.startsWith('подорож') ||
+        token.word.startsWith('дорожа'),
+    ) &&
+    question.tokens.some((token) =>
+      ['раст', 'вырос', 'выраст', 'скач', 'подскоч'].some((stem) => token.word.startsWith(stem)),
+    )
+  const pricesOfSomething = question.tokens.some((token) =>
+    [
+      'электр',
+      'свет',
+      'тариф',
+      'бензин',
+      'топлив',
+      'нефт',
+      'газ',
+      'квартир',
+      'билет',
+      'продукт',
+    ].some((stem) => token.word.startsWith(stem)),
+  )
+  if (
+    priceRiseWord &&
+    !pricesOfSomething &&
+    metric.choice !== 'macro.inflation' &&
+    metric.choice !== 'eurostat.inflation' &&
+    findMetric('macro.inflation') != null
+  ) {
+    metric = {
+      ...metric,
+      choice: 'macro.inflation',
+      confidence: Math.max(metric.confidence, CONFIDENCE.strongFloor),
+    }
+    familySwapped = true
   }
 
   // «Зелёная / экологичная / возобновляемая / ВИЭ», «чистая энергия» — доля
@@ -2276,6 +2335,37 @@ export function decide(
     if (isExplainedByWinner(token.word)) {
       continue
     }
+    // «Скок людей читает Википедию» — люди здесь читатели, а не предмет:
+    // просмотры статей и есть число читателей.
+    if (
+      metric.choice === 'wiki.views' &&
+      ['людей', 'человек', 'читателей', 'посетителей'].includes(token.word)
+    ) {
+      continue
+    }
+    // «Кто вчера выиграл в футболе» — футбол и есть предмет (итог матча),
+    // а не постороннее слово; без названного футбола «выиграл» — неясно.
+    if (
+      metric.choice === 'sport.matches' &&
+      question.tokens.some(
+        (item) =>
+          item.word.startsWith('футбол') || item.word === 'апл' || item.word.startsWith('премьер'),
+      ) &&
+      [
+        'выиграл',
+        'выиграла',
+        'выиграли',
+        'выиграет',
+        'победил',
+        'победила',
+        'победили',
+        'проиграл',
+        'проиграла',
+        'проиграли',
+      ].includes(token.word)
+    ) {
+      continue
+    }
     unexplained.push(token.word)
     if (isStructural(token.word)) {
       continue
@@ -2517,6 +2607,16 @@ export function decide(
         descriptor.entityKind === 'currency' ||
         descriptor.entityKind === 'fuel' ||
         descriptor.id === 'meta.records'
+      // «Где праздников больше — в Беларуси или в Польше»: количественная
+      // пара счётного ряда — сравнение двух значений, а не рейтинг.
+      const quantityPair =
+        kindHints.length === 0 &&
+        question.tokens.some((token) => token.word === 'больше' || token.word === 'меньше') &&
+        descriptor.kind === 'series' &&
+        (isCountMetric(descriptor) || descriptor.defaultAggregate === 'count')
+      if (quantityPair) {
+        return 'compare'
+      }
       return descriptor.supports.includes('compare') && compareAction ? 'compare' : 'rank'
     }
     // Слова рода обязательны для ранжирования: «какая валюта…», «у кого…» —
@@ -3125,11 +3225,20 @@ export function decide(
         return { choice: 'change', confidence: WEIGHTS.aggregateDefault, explicit: false }
       }
       // Цепочка замен: «относительно обычного» → «изменение» → «среднее»;
-      // «сколько было» на ряде-сумме → сумма.
+      // «сколько было» на ряде-сумме → сумма; у годового/месячного ряда-величины
+      // «сколько инфляция была в 2023 году» — значение за период (last).
       for (const substitute of AGGREGATE_CHAINS[asked] ?? []) {
         if (supports(substitute)) {
           return { choice: substitute, confidence: WEIGHTS.aggregateExplicit, explicit: true }
         }
+      }
+      if (
+        asked === 'count' &&
+        (namedPeriod?.kind === 'year' || namedPeriod?.kind === 'month') &&
+        descriptor.kind === 'series' &&
+        descriptor.supports.includes('last')
+      ) {
+        return { choice: 'last', confidence: WEIGHTS.aggregateExplicit, explicit: true }
       }
       return { choice: asked, confidence: WEIGHTS.aggregateExplicit, explicit: true }
     }
@@ -3228,6 +3337,7 @@ export function decide(
       )
     const bare =
       namedPeriod == null &&
+      descriptor.bareWindow !== true &&
       !windowingAction &&
       // Рейтинг по счёту/сумме («какой раздел Википедии читают больше всех»)
       // — окно описателя, не «сейчас»: мгновение не накапливает просмотры
@@ -3359,7 +3469,12 @@ export function decide(
               ].includes(prev))
           )
         }) || question.tokens.some((token) => token.word.startsWith('главн'))
-      if (changeHit && descriptor.supports.includes('change')) {
+      // «Быстрее всех» — рейтинг по самому темпу/величине (инфляция, рост
+      // ВВП), а не изменение ряда за окно: «где цены растут быстрее всех» —
+      // максимум инфляции, «какая экономика быстрее всех растёт» — максимум
+      // роста ВВП (калибровка 19.12).
+      const fastestRank = rankPhrase && question.tokens.some((token) => token.word === 'быстрее')
+      if (changeHit && descriptor.supports.includes('change') && !fastestRank) {
         choice = 'change'
       } else if (
         // Пара с сравнительной степенью — победитель рангом (ADR-018):
@@ -3414,7 +3529,7 @@ export function decide(
         }
       } else if (
         rankPhrase &&
-        (!aggregate.explicit || choice === 'last') &&
+        (!aggregate.explicit || choice === 'last' || fastestRank) &&
         choice !== 'count' &&
         choice !== 'sum' &&
         choice !== 'top'
@@ -3547,6 +3662,29 @@ export function decide(
         metric = { ...metric, choice: lateTarget }
         familySwapped = true
       }
+    }
+  }
+
+  // Пара «праздники»: счёт (за год) или ближайший праздник? Слова «когда /
+  // скоро / следующий / ближайший» снимают ничью в пользу ближайшего, счётные
+  // слова («сколько / больше / меньше») — в пользу счёта.
+  if (
+    distribution.strongTie &&
+    (metric.choice === 'holidays.count' || metric.choice === 'holidays.next')
+  ) {
+    const holidayTokens = question.tokens.map((token) => token.word)
+    const nextCue = holidayTokens.some((word) =>
+      ['когда', 'ближайш', 'следующ', 'скоро', 'нибудь'].some((stem) => word.startsWith(stem)),
+    )
+    const countCue = holidayTokens.some((word) =>
+      ['сколько', 'больше', 'меньше', 'количеств', 'числ'].some((stem) => word.startsWith(stem)),
+    )
+    if (nextCue && !countCue && findMetric('holidays.next') != null) {
+      metric = { ...metric, choice: 'holidays.next' }
+      winnerSwapped = true
+    } else if (countCue && !nextCue && findMetric('holidays.count') != null) {
+      metric = { ...metric, choice: 'holidays.count' }
+      winnerSwapped = true
     }
   }
 

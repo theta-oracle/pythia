@@ -326,6 +326,37 @@ const EXTRA_ENTITY_FORMS: ReadonlyArray<{
   },
   { forms: ['словакии', 'словакию', 'словакией'], kind: 'economy', value: 'SVK', neighbor: true },
   { forms: ['словении', 'словению', 'словенией'], kind: 'economy', value: 'SVN', neighbor: true },
+  // Демонимы вместо названий стран в живых вопросах: «у чехов», «у немцев».
+  // Словарь решателя, не каталог: соседние названия стран не перехватываются.
+  {
+    forms: ['чех', 'чеха', 'чеху', 'чехом', 'чехе', 'чехи', 'чехов', 'чехам', 'чехами', 'чехах'],
+    kind: 'economy',
+    value: 'CZE',
+  },
+  {
+    forms: [
+      'немец',
+      'немца',
+      'немцу',
+      'немцем',
+      'немце',
+      'немцы',
+      'немцев',
+      'немцам',
+      'немцами',
+      'немцах',
+      'немц',
+      'немк',
+      'немка',
+      'немки',
+      'немок',
+      'немкам',
+      'немками',
+      'немках',
+    ],
+    kind: 'economy',
+    value: 'DEU',
+  },
   { forms: ['самоа', 'самоа'], kind: 'economy', value: 'WSM', neighbor: true },
   { forms: ['науру', 'науру'], kind: 'economy', value: 'NRU', neighbor: true },
 ]
@@ -422,7 +453,15 @@ const EXTRA_PROJECT_ALIASES: ReadonlyArray<{ forms: string[]; value: string }> =
     value: 'ru.wikipedia',
   },
   {
-    forms: ['англоязычная', 'англоязычной', 'английская', 'английской', 'английскую', 'enwiki'],
+    forms: [
+      'англоязычная',
+      'англоязычной',
+      'английская',
+      'английской',
+      'английскую',
+      'англ',
+      'enwiki',
+    ],
     value: 'en.wikipedia',
   },
 ]
@@ -669,6 +708,16 @@ export function findEntities(
       }
       const word = token?.word ?? ''
       const lowerWord = word.toLowerCase()
+      const nextWord = question.tokens[i + 1]?.word ?? ''
+      // Язык/страна вплотную к «Википедии» — проект, а не экономика;
+      // «Европе» — регион, а не валюта EUR (слово «евро» — начало «Европы»).
+      if (
+        (kind === 'economy' || kind === 'country') &&
+        (nextWord.startsWith('википед') || nextWord === 'вики' || nextWord.startsWith('wikipedia'))
+      ) {
+        continue
+      }
+      const skipCurrency = kind === 'currency' && word.startsWith('европ')
       const commonPrefix = (candidate: string): number => {
         const lower = candidate.toLowerCase()
         let length = 0
@@ -682,6 +731,9 @@ export function findEntities(
         return length
       }
       const hitWord = (list: string[]): string | null => {
+        if (skipCurrency) {
+          return null
+        }
         let best: string | null = null
         for (const candidate of list) {
           if (

@@ -205,7 +205,10 @@ export function parsePeriod(question: Question): ParsedPeriod {
     if (month != null) {
       const start = prev === 'в' || prev === 'во' || prev === 'за' ? i - 1 : i
       const year = yearToken(tokens, i + 1)
-      const consumed = year != null ? [start, i, i + 1] : [start, i]
+      // «за март 2025 года»: слово «года» после года — часть того же периода.
+      const yearWord = year != null && isWord(tokens[i + 2], 'год')
+      const consumed =
+        year != null ? (yearWord ? [start, i, i + 1, i + 2] : [start, i, i + 1]) : [start, i]
       const period: Period =
         year != null
           ? { kind: 'month', year, month: month.month }

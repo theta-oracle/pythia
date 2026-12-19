@@ -7,8 +7,7 @@
 
 import type { MetricDescriptor } from '../oracle/catalog.js'
 
-const WEEK: MetricDescriptor['defaultPeriod'] = { kind: 'lastDays', days: 7 }
-const MONTH: MetricDescriptor['defaultPeriod'] = { kind: 'lastDays', days: 30 }
+const SEASON_WINDOW: MetricDescriptor['defaultPeriod'] = { kind: 'lastDays', days: 365 }
 
 export const sportMetrics: MetricDescriptor[] = [
   {
@@ -28,6 +27,7 @@ export const sportMetrics: MetricDescriptor[] = [
     canonical: true,
     // Ряд-накопление: день копит сыгранные матчи (ADR-015).
     accumulate: true,
+    bareWindow: true,
     granularity: 'day',
     series: {
       table: 'sport_matches',
@@ -41,7 +41,7 @@ export const sportMetrics: MetricDescriptor[] = [
       titleColumn: 'label',
       timeColumn: 'played_at',
     },
-    defaultPeriod: WEEK,
+    defaultPeriod: SEASON_WINDOW,
   },
   {
     id: 'sport.goals',
@@ -57,6 +57,7 @@ export const sportMetrics: MetricDescriptor[] = [
     kind: 'series',
     // Значение дня — забитые за день мячи: окно суммируется (ADR-015).
     accumulate: true,
+    bareWindow: true,
     granularity: 'day',
     series: {
       table: 'sport_team_games',
@@ -65,7 +66,7 @@ export const sportMetrics: MetricDescriptor[] = [
       entityColumn: 'team',
       where: 'played_at IS NOT NULL',
     },
-    defaultPeriod: MONTH,
+    defaultPeriod: SEASON_WINDOW,
   },
   {
     id: 'sport.conceded',
@@ -81,6 +82,7 @@ export const sportMetrics: MetricDescriptor[] = [
     kind: 'series',
     // Значение дня — пропущенные за день мячи: окно суммируется (ADR-015).
     accumulate: true,
+    bareWindow: true,
     granularity: 'day',
     series: {
       table: 'sport_team_games',
@@ -89,6 +91,6 @@ export const sportMetrics: MetricDescriptor[] = [
       entityColumn: 'team',
       where: 'played_at IS NOT NULL',
     },
-    defaultPeriod: MONTH,
+    defaultPeriod: SEASON_WINDOW,
   },
 ]

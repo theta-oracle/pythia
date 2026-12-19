@@ -42,12 +42,11 @@ describe('12.A1 ВВП на жителя и население', () => {
     ).toBe(true)
   })
 
-  it('«курс доллара в Минске» — место не путается с валютой в причине отказа', () => {
+  it('«курс доллара в Минске» — названная валюта отвечает курсом, город не валюта', () => {
     const gate = passGates(decide('курс доллара в Минске'))
-    expect(gate.outcome).toBe('refuse')
-    expect(gate.reason).toContain('Минск')
-    expect(gate.reason).toContain('единый курс')
-    expect(gate.reason).not.toContain('валюты нет')
+    expect(gate.outcome).toBe('answer')
+    expect(gate.frame?.metric).toBe('fx.rate')
+    expect(gate.frame?.entities).toEqual({ currency: ['USD'] })
   })
 })
 

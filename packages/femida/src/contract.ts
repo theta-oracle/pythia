@@ -161,6 +161,12 @@ export interface MetricDescriptor {
    * с видом сущности рамка без сущности получает честное «назовите …».
    */
   entityOptional?: boolean
+  /**
+   * Без периода в вопросе — окно описателя (defaultPeriod), а не «сейчас»:
+   * для архива спорта «сколько голов забил клуб» спрашивает окно сезона, а не
+   * мгновение.
+   */
+  bareWindow?: boolean
   defaultPeriod: Period
   /** Заголовок записи для пояснения: движок зовёт, нет — заголовок как в данных. */
   formatTitle?: (raw: string) => string

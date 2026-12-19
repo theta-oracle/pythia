@@ -37,12 +37,11 @@ describe('седьмой круг: наполнители и глагольны�
     expect(decide('сколько получает ветер в Минске сейчас').unexplainedContent).toEqual([])
   })
 
-  it('пример-чип уточнения — того же показателя, не случайный сосед', () => {
+  it('«какой сайт самый популярный» — честный отказ: рейтинга сайтов нет', () => {
     const gate = passGates(decide('какой сайт самый популярный'))
-    expect(gate.outcome).toBe('clarify')
-    expect(gate.reason ?? '').toContain('Спросите, например')
-    // пример строится из показателя того же источника («… историй»)
-    expect(gate.reason ?? '').toContain('истори')
+    expect(gate.outcome).toBe('refuse')
+    expect(gate.reason ?? '').toContain('рейтинга сайтов')
+    expect(gate.reason ?? '').toContain('Википедии')
   })
 })
 
@@ -126,7 +125,7 @@ describe('седьмой круг: перестановка на потребл�
   })
 
   it('показатель без связанного потребителя — отказ: Минск не валюта', () => {
-    const gate = passGates(decide('курс доллара в Минске'))
+    const gate = passGates(decide('какой курс в Минске'))
     // восьмой круг: сущность чужого вида без честной альтернативы — отказ
     expect(gate.outcome).toBe('refuse')
     expect(gate.reason).toContain('Минск')

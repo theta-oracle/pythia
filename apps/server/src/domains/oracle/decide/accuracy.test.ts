@@ -24,7 +24,7 @@ const frameFull = (question: string): Frame | null => passGates(decide(question)
 
 describe('точность: необъяснённые содержательные слова', () => {
   it('постороннее слово при опознанном показателе — уточнение, не ответ', () => {
-    expect(outcomeOf('какой сайт самый популярный')).toBe('clarify')
+    expect(outcomeOf('какой сайт самый популярный')).toBe('refuse')
     expect(outcomeOf('прогноз солнечного ветра сейчас')).toBe('clarify')
   })
 

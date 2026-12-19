@@ -164,6 +164,11 @@ export const METRIC_WORD_KEYS: ReadonlySet<string> = new Set(
 )
 
 const matchLevel = (token: string, entry: LexiconEntry, tokenTrigrams: Set<string>): number => {
+  // «Биткоин» — тема вопроса и неподдерживаемая криптовалюта, а не слово
+  // показателя: ключ «битк» иначе сходится с «забитые» (бит) и уводит в голы.
+  if (token.startsWith('биткоин')) {
+    return 0
+  }
   if (keysMatch(wordKey(token), entry.key)) {
     return 1
   }

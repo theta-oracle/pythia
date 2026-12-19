@@ -367,6 +367,115 @@ function buildUnderstood(decided: Decided, metricId?: string): string[] {
   return parts
 }
 
+/** Слово вопроса начинается хотя бы с одной из основ. */
+const hasStem = (words: readonly string[], stems: readonly string[]): boolean =>
+  words.some((word) => stems.some((stem) => word.startsWith(stem)))
+
+/**
+ * Неподдерживаемая валюта в вопросе о курсе: ЕЦБ публикует 30 валют к евро,
+ * криптовалюты и рубли, тенге, гривны, песо Аргентины в данные не входят.
+ */
+function unsupportedCurrencyLabel(words: readonly string[]): string | null {
+  const has = (stems: readonly string[]): boolean => hasStem(words, stems)
+  const exact = (list: readonly string[]): boolean => words.some((word) => list.includes(word))
+  if (has(['биткоин', 'биткойн', 'bitcoin']) || exact(['btc'])) {
+    return 'биткоин'
+  }
+  if (has(['эфириум', 'ethereum']) || exact(['eth'])) {
+    return 'эфириум'
+  }
+  if (has(['криптовалют'])) {
+    return 'криптовалюта'
+  }
+  if (has(['рубл'])) {
+    return has(['белорусск']) ? 'белорусский рубль' : 'российский рубль'
+  }
+  if (has(['тенге']) || exact(['kzt'])) {
+    return 'тенге'
+  }
+  if (has(['гривн']) || exact(['uah'])) {
+    return 'гривна'
+  }
+  if (has(['дирхам']) || exact(['aed'])) {
+    return 'дирхам'
+  }
+  if (has(['талер'])) {
+    return has(['белорусск']) ? 'белорусский талер' : 'талер'
+  }
+  if ((has(['аргентин']) && has(['песо'])) || exact(['ars'])) {
+    return 'аргентинское песо'
+  }
+  const shortLabels: ReadonlyArray<[string, string]> = [
+    ['лари', 'грузинский лари'],
+    ['драм', 'армянский драм'],
+    ['манат', 'манат'],
+    ['сом', 'сом'],
+    ['сома', 'сом'],
+    ['сомов', 'сом'],
+    ['сомони', 'сомони'],
+    ['донг', 'донг'],
+    ['донгов', 'донг'],
+    ['риал', 'риал'],
+    ['риалов', 'риал'],
+    ['риял', 'риял'],
+    ['риялов', 'риял'],
+    ['афгани', 'афгани'],
+  ]
+  for (const [word, label] of shortLabels) {
+    if (exact([word])) {
+      return label
+    }
+  }
+  return null
+}
+
+/** Разделы Википедии, которых нет в данных: собираются только английский и русский. */
+const UNSUPPORTED_WIKI_STEMS: readonly string[] = [
+  'белорусск',
+  'украинск',
+  'польск',
+  'немецк',
+  'французск',
+  'испанск',
+  'итальянск',
+  'японск',
+  'китайск',
+  'арабск',
+  'турецк',
+  'корейск',
+  'финск',
+  'шведск',
+  'норвежск',
+  'датск',
+  'чешск',
+  'словацк',
+  'венгерск',
+  'греческ',
+  'португальск',
+  'нидерландск',
+  'голландск',
+  'литовск',
+  'латвийск',
+  'эстонск',
+  'иврит',
+  'идиш',
+  'персидск',
+  'хинди',
+  'латинск',
+  'румынск',
+  'болгарск',
+  'сербск',
+  'хорватск',
+  'грузинск',
+  'армянск',
+  'азербайджанск',
+  'казахск',
+  'узбекск',
+  'татарск',
+  'башкирск',
+  'чувашск',
+]
+
 /** Ворота: детерминированный исход по решению решателя. */
 export function passGates(decided: Decided): GateResult {
   const understood = buildUnderstood(decided)
@@ -381,6 +490,102 @@ export function passGates(decided: Decided): GateResult {
       known: knownEntityValues('country'),
       alternatives: [],
       understood,
+    }
+  }
+
+  const words = decided.question.tokens.map((token) => token.word)
+
+  // 0б. «Какой сайт самый популярный» — рейтинга сайтов нет ни в одном
+  //     источнике: честный отказ с тем, что умеем, вместо тишины или чужих
+  //     очков историй.
+  if (hasStem(words, ['сайт']) && hasStem(words, ['популярн', 'посещаем', 'рейтинг'])) {
+    return {
+      outcome: 'refuse',
+      frame: null,
+      reason:
+        'рейтинга сайтов нет в данных: могу показать самую читаемую статью Википедии или самый обсуждаемый пост Hacker News — спросите «самая читаемая статья Википедии»',
+      known: [],
+      alternatives: [],
+      understood,
+    }
+  }
+
+  // 0в. Википедия: разделы кроме английского и русского не собираются, а
+  //     разбивки просмотров по темам и отдельным статьям в данных нет.
+  const wikiQuestion =
+    decided.metric.choice === 'wiki.views' ||
+    words.some(
+      (word) =>
+        word.startsWith('википеди') ||
+        word === 'вики' ||
+        word === 'wikipedia' ||
+        word.endsWith('wiki'),
+    )
+  if (wikiQuestion) {
+    const unsupportedProject = words.find((word) =>
+      UNSUPPORTED_WIKI_STEMS.some((stem) => word.startsWith(stem)),
+    )
+    if (unsupportedProject != null) {
+      return {
+        outcome: 'refuse',
+        frame: null,
+        reason: `«${unsupportedProject}» Википедии нет в данных: собираются только английская и русская — спросите, например, «просмотры русской Википедии за неделю»`,
+        known: ['Английская Википедия', 'Русская Википедия'],
+        alternatives: [],
+        understood,
+      }
+    }
+  }
+  if (decided.metric.choice === 'wiki.views') {
+    const topicNamed = (decided.entities.topic?.length ?? 0) > 0
+    const markerIndex = decided.question.tokens.findIndex((token) =>
+      ['про', 'о', 'об'].includes(token.word),
+    )
+    const aboutArticle =
+      markerIndex >= 0 &&
+      decided.question.tokens.slice(markerIndex + 1).some((token) => {
+        const word = token.word
+        return (
+          word.length >= 3 &&
+          !isStopWord(word) &&
+          !isDomainWord(word) &&
+          !GREETING_WORDS.has(word) &&
+          !word.startsWith('википеди') &&
+          word !== 'вики' &&
+          word !== 'wikipedia'
+        )
+      })
+    if (topicNamed || aboutArticle) {
+      return {
+        outcome: 'refuse',
+        frame: null,
+        reason:
+          'по темам и отдельным статьям Википедии просмотров нет: в данных — общие просмотры по разделам и самая читаемая статья за период. Спросите, например, «самая читаемая статья Википедии за неделю» или «просмотры русской Википедии за неделю»',
+        known: [],
+        alternatives: [],
+        understood,
+      }
+    }
+  }
+
+  // 0г. Неподдерживаемая валюта в вопросе о курсе — честный отказ до того,
+  //     как «белорусский рубль» уведёт в страну, а «биткоин» — в голы.
+  const fxCue =
+    decided.metric.choice === 'fx.rate' ||
+    (decided.entities.currency?.length ?? 0) > 0 ||
+    hasStem(words, ['курс', 'стоит', 'стоят', 'валют', 'конверт', 'перевед', 'размен']) ||
+    words.some((word) => word.startsWith('скольк') || word === 'сколь' || word === 'скок')
+  if (fxCue) {
+    const unsupported = unsupportedCurrencyLabel(words)
+    if (unsupported != null) {
+      return {
+        outcome: 'refuse',
+        frame: null,
+        reason: `данных о курсе «${unsupported}» нет: ЕЦБ публикует курсы к евро для 30 валют (например, доллара, фунта, франка) — криптовалют и валют вроде рубля, тенге, гривны, песо Аргентины в этом списке нет. Назовите валюту из данных.`,
+        known: knownEntityValues('currency'),
+        alternatives: [],
+        understood,
+      }
     }
   }
 
@@ -881,7 +1086,22 @@ export function passGates(decided: Decided): GateResult {
     }
     if (decided.evidenceLevel === 1 && descriptor.entityKind != null) {
       // «Курс доллара в Минске / Беларуси»: место — не валюта; курсы ЕЦБ едины.
+      // Если валюта уже названа (доллар), город/страну отбрасываем и отвечаем:
+      // курс от места не зависит. Без валюты — отказ с подсказкой назвать её.
       if (descriptor.id === 'fx.rate' && unconsumed !== 'currency') {
+        const currencies = frame?.entities.currency ?? []
+        const placeKind =
+          unconsumed === 'location' || unconsumed === 'country' || unconsumed === 'economy'
+        if (frame != null && placeKind && currencies.length > 0) {
+          return {
+            outcome: 'answer',
+            frame: { ...frame, entities: { currency: [...currencies] } },
+            reason: null,
+            known: [],
+            alternatives: [],
+            understood,
+          }
+        }
         const area = unconsumed === 'location' ? 'города' : 'страны'
         const place = unconsumed === 'location' ? 'город' : 'страна'
         return {

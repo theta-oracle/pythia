@@ -91,9 +91,9 @@ describe('разбор периода', () => {
     expect(none.consumed).toEqual([])
   })
 
-  it('мнение периода не спорит с датами: месяц с годом съедает год', () => {
+  it('мнение периода не спорит с датами: месяц с годом съедает «года»', () => {
     const parsed = parsePeriod(normalizeQuestion('в декабре 2025 года'))
     expect(parsed.period).toEqual({ kind: 'month', year: 2025, month: 12 })
-    expect(parsed.consumed).toHaveLength(3)
+    expect(parsed.consumed).toEqual([0, 1, 2, 3])
   })
 })
