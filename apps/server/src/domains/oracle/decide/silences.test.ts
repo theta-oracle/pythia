@@ -211,3 +211,128 @@ describe('Википедия и сайты: честный отказ вмест
     expect(gate.frame?.entities).toEqual({ project: ['en.wikipedia'] })
   })
 })
+
+describe('прокачка Femida: молчание 17,0 % → 11,3 %', () => {
+  it('ВВП без слова роста — уровень ВБ, близнецы не спорят', () => {
+    const germany = gateOf('какой ВВП у Германии за 2023 год?')
+    expect(germany.outcome).toBe('answer')
+    expect(germany.frame?.metric).toBe('macro.gdp')
+    expect(germany.frame?.entities.economy).toEqual(['DEU'])
+    expect(germany.frame?.period).toEqual({ kind: 'year', year: 2023 })
+
+    const lithuania = gateOf('сколько ВВП у Литвы за 2023 год')
+    expect(lithuania.outcome).toBe('answer')
+    expect(lithuania.frame?.metric).toBe('macro.gdp')
+
+    const compare = gateOf('сравни ВВП Польши и Литвы')
+    expect(compare.outcome).toBe('answer')
+    expect(compare.frame?.metric).toBe('macro.gdp')
+    expect(compare.frame?.mode).toBe('compare')
+    expect(compare.frame?.entities.economy).toEqual(['POL', 'LTU'])
+  })
+
+  it('«экономика растёт» и «ВВП вырос» — рост ВВП без уточнения', () => {
+    const economy = gateOf('экономика Литвы по Евростату растёт быстрее или медленнее')
+    expect(economy.outcome).toBe('answer')
+    expect(economy.frame?.metric).toBe('eurostat.gdp_growth')
+    expect(economy.frame?.aggregate).toBe('change')
+
+    const austria = gateOf('ВВП Австрии за последнее время вырос или нет?')
+    expect(austria.outcome).toBe('answer')
+    expect(austria.frame?.metric).toBe('eurostat.gdp_growth')
+    expect(austria.frame?.aggregate).toBe('change')
+  })
+
+  it('годовые и месячные ряды без периода берут окно описателя, а не «сейчас»', () => {
+    const internet = gateOf('какая доля людей пользуется интернетом в Румынии')
+    expect(internet.outcome).toBe('answer')
+    expect(internet.frame?.metric).toBe('owid.internet_users')
+    expect(internet.frame?.period).toEqual({ kind: 'lastDays', days: 730 })
+
+    const inflation = gateOf('какая инфляция в Аргентине')
+    expect(inflation.outcome).toBe('answer')
+    expect(inflation.frame?.metric).toBe('macro.inflation')
+    expect(inflation.frame?.period).toEqual({ kind: 'lastDays', days: 730 })
+
+    const unemployment = gateOf('какая безработица в США')
+    expect(unemployment.outcome).toBe('answer')
+    expect(unemployment.frame?.metric).toBe('eurostat.unemployment')
+    expect(unemployment.frame?.period).toEqual({ kind: 'lastDays', days: 400 })
+
+    const power = gateOf('сколько стоит электричество для дома в Италии')
+    expect(power.outcome).toBe('answer')
+    expect(power.frame?.metric).toBe('eurostat.electricity_price')
+    expect(power.frame?.period).toEqual({ kind: 'lastDays', days: 400 })
+  })
+
+  it('«больше всего воды с неба упало» — рейтинг осадков, а не изменение', () => {
+    const gate = gateOf('Где за неделю больше всего воды с неба упало?')
+    expect(gate.outcome).toBe('answer')
+    expect(gate.frame?.metric).toBe('weather.precipitation')
+    expect(gate.frame?.aggregate).toBe('max')
+    expect(gate.frame?.mode).toBe('rank')
+  })
+
+  it('Hacker News: предлог «под», апвоуты, заметки и лайки', () => {
+    const comments = gateOf('под какой историей на HN за неделю больше всего комментариев')
+    expect(comments.outcome).toBe('answer')
+    expect(comments.frame?.metric).toBe('hn.comments')
+    expect(comments.frame?.aggregate).toBe('top')
+
+    const upvotes = gateOf('какая запись собрала больше всего апвоутов за 7 дней')
+    expect(upvotes.outcome).toBe('answer')
+    expect(upvotes.frame?.metric).toBe('hn.points')
+    expect(upvotes.frame?.aggregate).toBe('top')
+
+    const liked = gateOf('какая история на HN за неделю самая залайканная')
+    expect(liked.outcome).toBe('answer')
+    expect(liked.frame?.metric).toBe('hn.points')
+
+    const notes = gateOf('Про Rust за три дня сколько заметок появилось?')
+    expect(notes.outcome).toBe('answer')
+    expect(notes.frame?.metric).toBe('hn.stories')
+    expect(notes.frame?.entities.topic).toEqual(['rust'])
+
+    const fat = gateOf('Самый жирный пост про Rust за неделю — скок баллов набрал?')
+    expect(fat.outcome).toBe('answer')
+    expect(fat.frame?.metric).toBe('hn.points')
+  })
+
+  it('погода и землетрясения: «прогрелось», «тряхнуло», «тряслось»', () => {
+    const warm = gateOf('до скольки максимум прогрелось в Праге за неделю')
+    expect(warm.outcome).toBe('answer')
+    expect(warm.frame?.metric).toBe('weather.temperature')
+    expect(warm.frame?.aggregate).toBe('max')
+
+    const shake = gateOf('в Турции на неделе сильно тряхнуло?')
+    expect(shake.outcome).toBe('answer')
+    expect(shake.frame?.metric).toBe('geo.magnitude')
+
+    const quakes = gateOf('сколько раз тряслось в Италии за последние семь дней')
+    expect(quakes.outcome).toBe('answer')
+    expect(quakes.frame?.metric).toBe('geo.quakes')
+    expect(quakes.frame?.aggregate).toBe('count')
+  })
+
+  it('наполнители и вводные слова не превращают вопрос в тишину', () => {
+    const insights = gateOf('какие выводы сделал оракул на сегодня')
+    expect(insights.outcome).toBe('answer')
+    expect(insights.frame?.metric).toBe('meta.insights')
+
+    const conclusions = gateOf('сколько выводов ты сделал на своих данных?')
+    expect(conclusions.outcome).toBe('answer')
+    expect(conclusions.frame?.metric).toBe('meta.insights')
+
+    const records = gateOf('сколько строк в базе и откуда они')
+    expect(records.outcome).toBe('answer')
+    expect(records.frame?.metric).toBe('meta.records')
+
+    const warmer = gateOf('Правда, что в Риге сейчас теплее, чем в Таллине?')
+    expect(warmer.outcome).toBe('answer')
+    expect(warmer.frame?.metric).toBe('weather.temperature')
+
+    const wind = gateOf('сколько щас ветра в Вильнюсе, кепку не сдует')
+    expect(wind.outcome).toBe('answer')
+    expect(wind.frame?.metric).toBe('weather.wind')
+  })
+})

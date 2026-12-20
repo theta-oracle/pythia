@@ -52,6 +52,7 @@ export const macroMetrics: MetricDescriptor[] = [
     compactValue: true,
     granularity: 'year',
     series: macroSeries('SP.POP.TOTL'),
+    bareWindow: true,
     defaultPeriod: TWO_YEARS,
   },
   {
@@ -69,6 +70,7 @@ export const macroMetrics: MetricDescriptor[] = [
     compactValue: true,
     granularity: 'year',
     series: macroSeries('NY.GDP.MKTP.CD'),
+    bareWindow: true,
     defaultPeriod: TWO_YEARS,
   },
   {
@@ -87,6 +89,7 @@ export const macroMetrics: MetricDescriptor[] = [
     compactValue: true,
     granularity: 'year',
     series: macroSeries('NY.GDP.PCAP.CD'),
+    bareWindow: true,
     defaultPeriod: TWO_YEARS,
   },
   {
@@ -103,6 +106,7 @@ export const macroMetrics: MetricDescriptor[] = [
     kind: 'series',
     granularity: 'year',
     series: macroSeries('SP.DYN.LE00.IN'),
+    bareWindow: true,
     defaultPeriod: TWO_YEARS,
   },
   {
@@ -120,6 +124,7 @@ export const macroMetrics: MetricDescriptor[] = [
     kind: 'series',
     granularity: 'year',
     series: macroSeries('EN.GHG.CO2.MT.CE.AR5'),
+    bareWindow: true,
     defaultPeriod: TWO_YEARS,
   },
   {
@@ -137,6 +142,7 @@ export const macroMetrics: MetricDescriptor[] = [
     kind: 'series',
     granularity: 'year',
     series: macroSeries('FP.CPI.TOTL.ZG'),
+    bareWindow: true,
     defaultPeriod: TWO_YEARS,
   },
 ]

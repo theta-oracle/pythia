@@ -1277,6 +1277,11 @@ export function decide(
       }
       economySwapped = true
     }
+    if (economyMetric != null) {
+      // Слово «экономика» + «растёт/уровень» различает близнецов ВВП:
+      // ничья снята, иначе «рост ВВП» остаётся уточнением «уровень или рост?».
+      familySwapped = true
+    }
   }
   // «Норвежская крона или датская крона», «подешевела ли исландская крона» —
   // названная валюта ведёт вопрос к курсу: сущности валюты сильнее случайного
@@ -2324,8 +2329,8 @@ export function decide(
       isStopWord(token.word) ||
       isDomainWord(token.word) ||
       GREETING_WORDS.has(token.word) ||
-      // Псевдоним источника объяснён упоминанием источника («HN», «USGS») —
-      // короткие слова вроде «хн» не проходят проверку описания победителя.
+      // «2021-м» после дефиса — окончание года, а не содержательное слово.
+      token.word.length <= 1 ||
       aliasTokens.has(token.index) ||
       /^\d+$/.test(token.word) ||
       unexplained.length >= 8
@@ -2492,13 +2497,18 @@ export function decide(
   // близнец и не перекидывается.
   if (
     !growthWord &&
-    metric.choice === 'eurostat.gdp_growth' &&
+    (metric.choice === 'eurostat.gdp_growth' || metric.choice === 'macro.gdp') &&
     findMetric('macro.gdp') != null &&
     question.tokens.some((token) => token.word.startsWith('ввп'))
   ) {
     const macroGdp = findMetric('macro.gdp')
     if (macroGdp != null && matchesMetricWord('macro.gdp', 'ввп')) {
-      metric = { ...metric, choice: 'macro.gdp' }
+      if (metric.choice !== 'macro.gdp') {
+        metric = { ...metric, choice: 'macro.gdp' }
+      }
+      // Слово «ВВП» без роста — уровень Всемирного банка: ничья уровня и
+      // роста снята (иначе «какой ВВП у Германии» — уточнение).
+      familySwapped = true
     }
   }
 
@@ -3474,7 +3484,20 @@ export function decide(
       // максимум инфляции, «какая экономика быстрее всех растёт» — максимум
       // роста ВВП (калибровка 19.12).
       const fastestRank = rankPhrase && question.tokens.some((token) => token.word === 'быстрее')
-      if (changeHit && descriptor.supports.includes('change') && !fastestRank) {
+      // «Где больше всего воды с неба упало» — рейтинг суммы осадков, а не
+      // изменения: «упало» здесь событие осадков, не динамика ряда.
+      const precipAmountRank =
+        descriptor.id === 'weather.precipitation' &&
+        rankPhrase &&
+        question.tokens.some((token) =>
+          ['вод', 'неб', 'осадк'].some((stem) => token.word.startsWith(stem)),
+        )
+      if (
+        changeHit &&
+        descriptor.supports.includes('change') &&
+        !fastestRank &&
+        !precipAmountRank
+      ) {
         choice = 'change'
       } else if (
         // Пара с сравнительной степенью — победитель рангом (ADR-018):
@@ -3529,7 +3552,7 @@ export function decide(
         }
       } else if (
         rankPhrase &&
-        (!aggregate.explicit || choice === 'last' || fastestRank) &&
+        (!aggregate.explicit || choice === 'last' || fastestRank || precipAmountRank) &&
         choice !== 'count' &&
         choice !== 'sum' &&
         choice !== 'top'

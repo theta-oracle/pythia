@@ -53,6 +53,7 @@ export const eurostatMetrics: MetricDescriptor[] = [
     kind: 'series',
     granularity: 'month',
     series: eurostatSeries('inflation'),
+    bareWindow: true,
     defaultPeriod: DEFAULT_PERIOD,
   },
   {
@@ -70,6 +71,7 @@ export const eurostatMetrics: MetricDescriptor[] = [
     kind: 'series',
     granularity: 'month',
     series: eurostatSeries('unemployment'),
+    bareWindow: true,
     defaultPeriod: DEFAULT_PERIOD,
   },
   {
@@ -86,6 +88,7 @@ export const eurostatMetrics: MetricDescriptor[] = [
     kind: 'series',
     granularity: 'quarter',
     series: eurostatSeries('gdp_growth'),
+    bareWindow: true,
     defaultPeriod: DEFAULT_PERIOD,
   },
   {
@@ -105,6 +108,7 @@ export const eurostatMetrics: MetricDescriptor[] = [
     kind: 'series',
     granularity: 'month',
     series: { ...eurostatSeries('electricity_price'), value: 'value * 100' },
+    bareWindow: true,
     defaultPeriod: DEFAULT_PERIOD,
   },
 ]

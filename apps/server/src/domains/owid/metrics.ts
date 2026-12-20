@@ -41,6 +41,7 @@ export const owidMetrics: MetricDescriptor[] = [
     kind: 'series',
     granularity: 'year',
     series: owidSeries('renewables_share'),
+    bareWindow: true,
     defaultPeriod: TWO_YEARS,
   },
   {
@@ -58,6 +59,7 @@ export const owidMetrics: MetricDescriptor[] = [
     kind: 'series',
     granularity: 'year',
     series: owidSeries('nuclear_share'),
+    bareWindow: true,
     defaultPeriod: TWO_YEARS,
   },
   {
@@ -75,6 +77,7 @@ export const owidMetrics: MetricDescriptor[] = [
     kind: 'series',
     granularity: 'year',
     series: owidSeries('internet_users'),
+    bareWindow: true,
     defaultPeriod: TWO_YEARS,
   },
 ]

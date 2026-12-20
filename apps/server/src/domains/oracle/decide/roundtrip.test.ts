@@ -337,7 +337,7 @@ const COLLOQUIAL: Readonly<
     {
       question: 'сколько людей живёт в Беларуси',
       aggregate: 'last',
-      period: { kind: 'now' },
+      period: { kind: 'lastDays', days: 730 },
       entities: [['economy', 'BLR']],
     },
   ],
@@ -345,7 +345,7 @@ const COLLOQUIAL: Readonly<
     {
       question: 'какой ВВП у Японии',
       aggregate: 'last',
-      period: { kind: 'now' },
+      period: { kind: 'lastDays', days: 730 },
       entities: [['economy', 'JPN']],
     },
   ],
@@ -353,7 +353,7 @@ const COLLOQUIAL: Readonly<
     {
       question: 'сколько произведено на человека в Польше',
       aggregate: 'last',
-      period: { kind: 'now' },
+      period: { kind: 'lastDays', days: 730 },
       entities: [['economy', 'POL']],
     },
   ],
@@ -361,7 +361,7 @@ const COLLOQUIAL: Readonly<
     {
       question: 'сколько лет живут в Германии',
       aggregate: 'last',
-      period: { kind: 'now' },
+      period: { kind: 'lastDays', days: 730 },
       entities: [['economy', 'DEU']],
     },
   ],
@@ -369,7 +369,7 @@ const COLLOQUIAL: Readonly<
     {
       question: 'какой углеродный след у Китая',
       aggregate: 'last',
-      period: { kind: 'now' },
+      period: { kind: 'lastDays', days: 730 },
       entities: [['economy', 'CHN']],
     },
   ],
