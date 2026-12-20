@@ -1927,7 +1927,11 @@ const WINDOW_AGGREGATES: ReadonlySet<Aggregate> = new Set([
  * безработица» ранжирует страны по последнему месяцу, а не по
  * историческому максимуму. null — ряд не грубый или данных нет.
  */
-function latestCoarseRange(descriptor: MetricDescriptor, nowMs: number): Range | null {
+function latestCoarseRange(
+  descriptor: MetricDescriptor,
+  nowMs: number,
+  entity?: string,
+): Range | null {
   const gran = descriptor.granularity
   if (gran !== 'month' && gran !== 'quarter' && gran !== 'year') {
     return null
@@ -1937,10 +1941,19 @@ function latestCoarseRange(descriptor: MetricDescriptor, nowMs: number): Range |
     return null
   }
   try {
-    const where = series.where != null ? ` WHERE ${series.where}` : ''
+    const parts: string[] = []
+    const params: unknown[] = []
+    if (series.where != null) {
+      parts.push(`(${series.where})`)
+    }
+    if (entity != null && entity.length > 0 && series.entityColumn != null) {
+      parts.push(`${series.entityColumn} = ?`)
+      params.push(entity)
+    }
+    const where = parts.length > 0 ? ` WHERE ${parts.join(' AND ')}` : ''
     const row = getDb()
       .prepare(`SELECT max(${series.time}) AS t FROM ${series.table}${where}`)
-      .get() as { t?: string | number | null } | undefined
+      .get(...params) as { t?: string | number | null } | undefined
     if (row?.t == null) {
       return null
     }
@@ -2067,6 +2080,12 @@ export async function answerFrame(frame: Frame): Promise<OracleAnswer> {
         }
       }
     }
+    if (frame.period.kind === 'now') {
+      const entityRange = latestCoarseRange(descriptor, nowMs, job.ref.value)
+      if (entityRange != null) {
+        return { range: entityRange, nowMs }
+      }
+    }
     return { range: utcRange, nowMs }
   }
   // прогнозный ряд живёт только в пределах горизонта: период, заходящий за
@@ -2120,18 +2139,15 @@ export async function answerFrame(frame: Frame): Promise<OracleAnswer> {
       }
     }
     if (descriptor.id === 'fx.rate') {
-      // одиночное «евро» — не котировка: одному ответу честный отказ,
-      // в списке валют его молча пропускаем
+      // Одиночное «евро» — курс евро к доллару (EUR/USD): «сколько стоил
+      // евро в среднем за месяц». Рамка остаётся с одной валютой EUR.
       const eurOnly = jobs.filter((job) => job.pair == null && job.ref.value === 'EUR')
-      if (eurOnly.length > 0 && jobs.length === 1) {
-        return {
-          status: 'unknown',
-          value: '',
-          label: descriptor.label,
-          detail: '',
-          meta: metaLine(descriptor.sourceId),
-          href: hrefOf(descriptor.sourceId),
-          reason: 'евро — база курсов: назовите другую валюту или пару, например доллар и евро',
+      if (eurOnly.length === 1 && jobs.length === 1) {
+        const usd = ENTITY_VALUES.currency.find((ref) => ref.value === 'USD')
+        const eurJob = eurOnly[0]!
+        if (usd != null) {
+          eurJob.pair = [eurJob.ref, usd]
+          eurJob.ref = pairLabel(eurJob.ref, usd)
         }
       }
       const effective = jobs.filter((job) => !(job.pair == null && job.ref.value === 'EUR'))

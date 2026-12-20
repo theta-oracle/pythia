@@ -97,6 +97,7 @@ export const PHRASES: ReadonlyArray<Entry> = [
   { words: ['первая', 'по'], aggregate: 'top', pure: false },
   { words: ['первый', 'по'], aggregate: 'top', pure: false },
   { words: ['какое', 'время'], aggregate: 'best_time', pure: true },
+  { words: ['в', 'котором', 'часу'], aggregate: 'best_time', pure: true },
 ]
 
 /** Отдельные слова словаря. */
@@ -202,6 +203,11 @@ const MAGNITUDE_SIDES: ReadonlyArray<{ side: 'high' | 'low'; stems: string[] }> 
       'сильн',
       'сильнее',
       'сильнейший',
+      // «Богатая страна», «дикая инфляция», «впереди», «шире» — величина вверх.
+      'богат',
+      'дик',
+      'вперед',
+      'шир',
       // Величина вверх: «высокая безработица», «большая страна», «дороже».
       'высок',
       'выше',
@@ -246,6 +252,7 @@ const RANK_EXACT = new Set([
   'первый',
   'рекордсмен',
   'кто',
+  'впереди',
 ])
 const RANK_PREFIX = ['лидер', 'главн']
 const SUPERLATIVE_PREFIX = 'сам'
@@ -514,6 +521,7 @@ export function scanAggregates(
       'грязнее',
       'чище',
       'теплее',
+      'жарче',
       'холоднее',
     ]
     if (

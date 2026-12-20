@@ -35,7 +35,7 @@ describe('разбор периода', () => {
     expect(period('за неделю')).toEqual({ kind: 'lastDays', days: 7 })
     expect(period('за сутки')).toEqual({ kind: 'lastDays', days: 1 })
     expect(period('за месяц')).toEqual({ kind: 'lastDays', days: 30 })
-    expect(period('за полгода')).toEqual({ kind: 'lastDays', days: 183 })
+    expect(period('за полгода')).toEqual({ kind: 'lastDays', days: 180 })
     expect(period('за год')).toEqual({ kind: 'lastDays', days: 365 })
     expect(period('10 дней назад')).toEqual({ kind: 'lastDays', days: 10 })
     expect(period('тридцать дней назад')).toEqual({ kind: 'lastDays', days: 30 })

@@ -336,3 +336,136 @@ describe('прокачка Femida: молчание 17,0 % → 11,3 %', () => {
     expect(wind.frame?.metric).toBe('weather.wind')
   })
 })
+
+describe('дожим Femida: молчание 11,3 % → 4,3 %', () => {
+  it('экономика и ВВП: Индия — ВБ, японцы в паре, подушевой и «дольше»', () => {
+    const india = gateOf('насколько выросла экономика Индии за два года')
+    expect(india.outcome).toBe('answer')
+    expect(india.frame?.metric).toBe('macro.gdp')
+    expect(india.frame?.aggregate).toBe('change')
+
+    const japanese = gateOf('кто живёт дольше: японцы или итальянцы')
+    expect(japanese.outcome).toBe('answer')
+    expect(japanese.frame?.metric).toBe('macro.life_expectancy')
+    expect(japanese.frame?.aggregate).toBe('max')
+    expect([...(japanese.frame?.entities.economy ?? [])].sort()).toEqual(['ITA', 'JPN'])
+
+    const perCapita = gateOf('подушевой ВВП Словакии за два года подрос?')
+    expect(perCapita.outcome).toBe('answer')
+    expect(perCapita.frame?.metric).toBe('macro.gdp_per_capita')
+    expect(perCapita.frame?.aggregate).toBe('change')
+  })
+
+  it('инфляция и электричество: смешанная пара, сравнение и рейтинг', () => {
+    const inflation = gateOf('сравни инфляцию Турции и Польши')
+    expect(inflation.outcome).toBe('answer')
+    expect(inflation.frame?.metric).toBe('macro.inflation')
+    expect(inflation.frame?.mode).toBe('compare')
+
+    const homePower = gateOf('где домашнее электричество дороже — в Германии или в Польше')
+    expect(homePower.outcome).toBe('answer')
+    expect(homePower.frame?.metric).toBe('eurostat.electricity_price')
+    expect(homePower.frame?.mode).toBe('compare')
+
+    const power = gateOf('где дороже электричество: в Германии или в Польше')
+    expect(power.outcome).toBe('answer')
+    expect(power.frame?.metric).toBe('eurostat.electricity_price')
+    expect(power.frame?.mode).toBe('rank')
+    expect(power.frame?.aggregate).toBe('max')
+
+    const halfYear = gateOf('за полгода электричество в Германии подорожало или задешевело')
+    expect(halfYear.outcome).toBe('answer')
+    expect(halfYear.frame?.period).toEqual({ kind: 'lastDays', days: 180 })
+  })
+
+  it('ОСАДКИ/CO₂: кВт·ч — углеродоёмкость, воздух с выбросами — выбросы CO₂', () => {
+    const kwh = gateOf('сколько сейчас CO2 приходится на киловатт-час электричества?')
+    expect(kwh.outcome).toBe('answer')
+    expect(kwh.frame?.metric).toBe('energy.intensity')
+
+    const emissions = gateOf('Кто меньше всех грязит воздух выбросами?')
+    expect(emissions.outcome).toBe('answer')
+    expect(emissions.frame?.metric).toBe('macro.co2_emissions')
+    expect(emissions.frame?.aggregate).toBe('min')
+
+    const germany = gateOf('Сколько CO2 выбрасывает Германия?')
+    expect(germany.outcome).toBe('answer')
+    expect(germany.frame?.metric).toBe('macro.co2_emissions')
+  })
+
+  it('землетрясения: «чаще» без периода — ранг, с периодом — сравнение', () => {
+    const rank = gateOf('где чаще трясёт: в Японии или в Чили')
+    expect(rank.outcome).toBe('answer')
+    expect(rank.frame?.metric).toBe('geo.quakes')
+    expect(rank.frame?.mode).toBe('rank')
+    expect(rank.frame?.aggregate).toBe('count')
+
+    const compare = gateOf('где за неделю трясло чаще — в Японии или в Чили')
+    expect(compare.outcome).toBe('answer')
+    expect(compare.frame?.metric).toBe('geo.quakes')
+    expect(compare.frame?.mode).toBe('compare')
+
+    const avg = gateOf('насколько в среднем трясло Чили на неделе')
+    expect(avg.outcome).toBe('answer')
+    expect(avg.frame?.metric).toBe('geo.magnitude')
+    expect(avg.frame?.aggregate).toBe('avg')
+  })
+
+  it('прогноз: максимум/минимум, закат, УФ и восход не перехватываются', () => {
+    const max = gateOf('На завтра максимум для Вены сколько?')
+    expect(max.outcome).toBe('answer')
+    expect(max.frame?.metric).toBe('forecast.temperature_max')
+    expect(max.frame?.aggregate).toBe('max')
+
+    const cold = gateOf('самый холодный момент завтра в Хельсинки — сколько градусов')
+    expect(cold.outcome).toBe('answer')
+    expect(cold.frame?.metric).toBe('forecast.temperature_min')
+
+    const sunset = gateOf('До скольки завтра светло будет в Берлине?')
+    expect(sunset.outcome).toBe('answer')
+    expect(sunset.frame?.metric).toBe('forecast.sunset')
+
+    const uv = gateOf('насколько сильным будет солнце завтра в Хельсинки')
+    expect(uv.outcome).toBe('answer')
+    expect(uv.frame?.metric).toBe('forecast.uv_index')
+    expect(uv.frame?.entities.location).toEqual(['helsinki'])
+
+    const sunrise = gateOf('восход солнца в минске завтра')
+    expect(sunrise.outcome).toBe('answer')
+    expect(sunrise.frame?.metric).toBe('forecast.sunrise')
+  })
+
+  it('OWID-пары: «шире / зеленее» — сравнение, «впереди» — рейтинг', () => {
+    const internet = gateOf('где интернет шире — в Беларуси или в Литве')
+    expect(internet.outcome).toBe('answer')
+    expect(internet.frame?.metric).toBe('owid.internet_users')
+    expect(internet.frame?.mode).toBe('compare')
+
+    const green = gateOf('чьи энергии зеленее — Дании или Германии по доле ВИЭ')
+    expect(green.outcome).toBe('answer')
+    expect(green.frame?.metric).toBe('owid.renewables_share')
+    expect(green.frame?.mode).toBe('compare')
+
+    const ahead = gateOf('какая страна впереди по доле возобновляемой энергетики')
+    expect(ahead.outcome).toBe('answer')
+    expect(ahead.frame?.metric).toBe('owid.renewables_share')
+    expect(ahead.frame?.aggregate).toBe('max')
+  })
+
+  it('мета и энергия: инсайты — count, зелёное окно — best_time', () => {
+    const insights = gateOf('сколько инсайтов у оракула щас')
+    expect(insights.outcome).toBe('answer')
+    expect(insights.frame?.metric).toBe('meta.insights')
+    expect(insights.frame?.aggregate).toBe('count')
+
+    const green = gateOf('в котором часу электроэнергия сегодня самая зелёная')
+    expect(green.outcome).toBe('answer')
+    expect(green.frame?.metric).toBe('energy.intensity')
+    expect(green.frame?.aggregate).toBe('best_time')
+    expect(green.frame?.period).toEqual({ kind: 'today' })
+
+    const oslo = gateOf('сколько сейчас свободных мест на велопарковках в Осло')
+    expect(oslo.outcome).toBe('answer')
+    expect(oslo.frame?.metric).toBe('oslo.docks_free')
+  })
+})

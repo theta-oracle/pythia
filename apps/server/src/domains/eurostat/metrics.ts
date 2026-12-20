@@ -79,7 +79,8 @@ export const eurostatMetrics: MetricDescriptor[] = [
     sourceId: 'src-eurostat',
     label: 'Рост ВВП по Евростату',
     unit: '%',
-    about: 'рост ввп по евростату: как растёт ввп, квартальный прирост, рецессия, падение',
+    about:
+      'рост ввп по евростату: как растёт ввп, квартальный прирост, рецессия, падение, темпы роста, темп, темпами',
     entityKind: 'economy',
     supports: EUROSTAT_AGGREGATES,
     defaultAggregate: 'last',

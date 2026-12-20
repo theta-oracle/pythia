@@ -87,13 +87,21 @@ const MONTHS: ReadonlyArray<{ name: string; forms?: string[]; stem?: string; mon
 ]
 
 const WEEKDAYS: ReadonlyArray<{ forms: string[]; weekday: number; name: string }> = [
-  { forms: ['воскресенье', 'воскресения', 'воскресению'], weekday: 0, name: 'в воскресенье' },
-  { forms: ['понедельник', 'понедельника', 'понедельнику'], weekday: 1, name: 'в понедельник' },
-  { forms: ['вторник', 'вторника'], weekday: 2, name: 'во вторник' },
-  { forms: ['среда', 'среду', 'среды'], weekday: 3, name: 'в среду' },
-  { forms: ['четверг', 'четверга'], weekday: 4, name: 'в четверг' },
-  { forms: ['пятница', 'пятницу', 'пятницы'], weekday: 5, name: 'в пятницу' },
-  { forms: ['суббота', 'субботу', 'субботы'], weekday: 6, name: 'в субботу' },
+  {
+    forms: ['воскресенье', 'воскресения', 'воскресению', 'воскресеньям'],
+    weekday: 0,
+    name: 'в воскресенье',
+  },
+  {
+    forms: ['понедельник', 'понедельника', 'понедельнику', 'понедельникам'],
+    weekday: 1,
+    name: 'в понедельник',
+  },
+  { forms: ['вторник', 'вторника', 'вторникам'], weekday: 2, name: 'во вторник' },
+  { forms: ['среда', 'среду', 'среды', 'средам'], weekday: 3, name: 'в среду' },
+  { forms: ['четверг', 'четверга', 'четвергам'], weekday: 4, name: 'в четверг' },
+  { forms: ['пятница', 'пятницу', 'пятницы', 'пятницам'], weekday: 5, name: 'в пятницу' },
+  { forms: ['суббота', 'субботу', 'субботы', 'субботам'], weekday: 6, name: 'в субботу' },
 ]
 
 /** Число в позиции: цифрами («14») или словами («двадцать один» — два слова). */
@@ -396,9 +404,11 @@ export function parsePeriod(question: Question): ParsedPeriod {
         : isWord(tokens[j], UNIT_MONTHS)
           ? 30
           : UNIT_YEARS.some((stem) => isWord(tokens[j], stem))
-            ? 365
+            ? isWord(tokens[j], 'год') && (tokens[j]?.word === 'годы' || tokens[j]?.word === 'года')
+              ? 730
+              : 365
             : isWord(tokens[j], 'полгода')
-              ? 183
+              ? 180
               : UNIT_DAYS.some((stem) => isWord(tokens[j], stem)) || isWord(tokens[j], UNIT_SUITS)
                 ? 1
                 : null
@@ -431,7 +441,7 @@ export function parsePeriod(question: Question): ParsedPeriod {
         : UNIT_YEARS.some((stem) => isWord(prev, stem))
           ? 365
           : isWord(prev, 'полгода')
-            ? 183
+            ? 180
             : null
     if (bare != null) {
       return take({ kind: 'lastDays', days: bare }, `за ${bare} дней`, [i - 1, i])

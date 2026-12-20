@@ -317,6 +317,8 @@ const COMPARATIVE_EXACT: ReadonlySet<string> = new Set([
   'ниже',
   'больше',
   'меньше',
+  'шире',
+  'жарче',
   'дольше',
   'короче',
   'быстрее',
@@ -861,6 +863,30 @@ export function decide(
     groupedEntities[found.kind] = values
     entityLabels.push({ kind: found.kind, label: found.label })
   }
+  // «Японцы / итальянцы»: демоним «японцы» узнан страной землетрясений
+  // (country japan), но для экономических рядов это Япония (JPN). Переносим
+  // до расчёта sameKindPair, чтобы пары «кто живёт дольше» были одной оси.
+  if (
+    (groupedEntities.country ?? []).includes('japan') &&
+    question.tokens.some(
+      (token) => token.word.startsWith('японц') || token.word.startsWith('японск'),
+    )
+  ) {
+    groupedEntities.country = (groupedEntities.country ?? []).filter((value) => value !== 'japan')
+    if (groupedEntities.country.length === 0) {
+      delete groupedEntities.country
+    }
+    groupedEntities.economy = [...new Set([...(groupedEntities.economy ?? []), 'JPN'])]
+    for (let index = entityLabels.length - 1; index >= 0; index -= 1) {
+      const label = entityLabels[index]
+      if (label?.kind === 'country' && label.label === 'Япония') {
+        entityLabels.splice(index, 1)
+      }
+    }
+    if (!entityLabels.some((item) => item.kind === 'economy' && item.label === 'Япония')) {
+      entityLabels.push({ kind: 'economy', label: 'Япония' })
+    }
+  }
   if (topic.text != null) {
     groupedEntities.topic = [topic.text]
     entityLabels.push({ kind: 'topic', label: topic.text })
@@ -1088,6 +1114,21 @@ export function decide(
       delete groupedEntities.fuel
       familySwapped = true
     }
+  }
+  // «Сильный ли сейчас ветер» без «порывов» и будущего — архивный ветер,
+  // а не порывы прогноза: ничья пары снята.
+  if (
+    ['weather.wind', 'forecast.wind_gusts'].includes(metric.choice) &&
+    effectiveSide !== 'future' &&
+    windWords &&
+    !question.tokens.some(
+      (token) => token.word.startsWith('порыв') || token.word.startsWith('шквал'),
+    )
+  ) {
+    if (metric.choice !== 'weather.wind' && findMetric('weather.wind') != null) {
+      metric = { ...metric, choice: 'weather.wind' }
+    }
+    familySwapped = true
   }
   // «В каком городе ожидается больше всего осадков завтра» — сумма осадков,
   // а не вероятность (десятый круг): «осадков / дождя / выпадет» без слов
@@ -1349,6 +1390,10 @@ export function decide(
       }
       familySwapped = true
     }
+    if (macroMetric != null && metric.choice === macroTarget) {
+      // «ВВП», «ВВП на душу / подушевой ВВП» — уровень без ничьей с ростом.
+      familySwapped = true
+    }
   } else if (populationWord && !gdpWord && metric.choice === 'macro.population') {
     familySwapped = true
   }
@@ -1506,6 +1551,17 @@ export function decide(
       token.word.startsWith('интенсивн'),
   )
   if (
+    metric.choice === 'eurostat.electricity_price' &&
+    metric.confidence < CONFIDENCE.strongFloor
+  ) {
+    // Показатель выбран словом «электричество»: уровень свидетельств не ниже
+    // сильного, иначе ворота считают показатель «не названным».
+    metric.confidence = CONFIDENCE.strongFloor
+  }
+  if (metric.choice === 'eurostat.electricity_price') {
+    winnerLevel = 1
+  }
+  if (
     electricityWord &&
     !carbonWord &&
     (groupedEntities.fuel?.length ?? 0) === 0 &&
@@ -1518,6 +1574,7 @@ export function decide(
       choice: 'eurostat.electricity_price',
       confidence: Math.max(metric.confidence, CONFIDENCE.strongFloor),
     }
+    winnerLevel = 1
     familySwapped = true
   }
   // Углеродная тема (CO2, углеродная интенсивность, след электросети):
@@ -1539,9 +1596,12 @@ export function decide(
         token.word.startsWith('обещают') ||
         token.word.startsWith('ближайш'),
     )
+  const perKwhWord = question.tokens.some((token) =>
+    ['киловатт', 'квт', 'электр'].some((stem) => token.word.startsWith(stem)),
+  )
   if (
     carbonIntent &&
-    [
+    ([
       'forecast.temperature',
       'forecast.precipitation_probability',
       'air.aqi',
@@ -1549,7 +1609,8 @@ export function decide(
       'air.pm25',
       'energy.intensity',
       'energy.intensity_forecast',
-    ].includes(metric.choice)
+    ].includes(metric.choice) ||
+      (metric.choice === 'macro.co2_emissions' && perKwhWord))
   ) {
     const carbonTarget = carbonForecastCue ? 'energy.intensity_forecast' : 'energy.intensity'
     if (metric.choice !== carbonTarget && findMetric(carbonTarget) != null) {
@@ -1565,12 +1626,18 @@ export function decide(
   // Евростата — близнец Всемирного банка (12 круг).
   const namedEconomies = (groupedEntities.economy ?? []).concat(groupedEntities.country ?? [])
   if (
-    ['eurostat.inflation', 'eurostat.unemployment'].includes(metric.choice) &&
+    ['eurostat.inflation', 'eurostat.unemployment', 'eurostat.gdp_growth'].includes(
+      metric.choice,
+    ) &&
     namedEconomies.length > 0 &&
     namedEconomies.every((code) => !EUROSTAT_GEOGRAPHIES.has(code))
   ) {
     const worldTwin =
-      metric.choice === 'eurostat.inflation' ? 'macro.inflation' : 'macro.unemployment'
+      metric.choice === 'eurostat.inflation'
+        ? 'macro.inflation'
+        : metric.choice === 'eurostat.gdp_growth'
+          ? 'macro.gdp'
+          : 'macro.unemployment'
     if (findMetric(worldTwin) != null) {
       metric = { ...metric, choice: worldTwin }
       familySwapped = true
@@ -1614,7 +1681,12 @@ export function decide(
       token.word.startsWith('прирост') ||
       token.word.startsWith('динамик'),
   )
-  if (growthWord && metric.choice === 'macro.gdp' && findMetric('eurostat.gdp_growth') != null) {
+  if (
+    growthWord &&
+    metric.choice === 'macro.gdp' &&
+    findMetric('eurostat.gdp_growth') != null &&
+    !(namedEconomies.length > 0 && namedEconomies.every((code) => !EUROSTAT_GEOGRAPHIES.has(code)))
+  ) {
     metric = { ...metric, choice: 'eurostat.gdp_growth' }
   }
   const isTwinPair = metric.choice === 'macro.inflation' || metric.choice === 'eurostat.inflation'
@@ -1641,10 +1713,11 @@ export function decide(
       twinChoice = 'eurostat.inflation'
     } else if (aliasSources.size === 0 && namedEconomies.length > 0) {
       // Без периода и источника: ЕС/ЕАСТ — свежий месячный Евростат,
-      // остальные страны (Турция, Аргентина и др.) — годовой Всемирный банк.
+      // остальные страны (включая смешанную пару Турция–Польша) — годовой
+      // Всемирный банк, который покрывает обе страны.
       if (namedEconomies.every((code) => EUROSTAT_EUROPEAN_COUNTRIES.has(code))) {
         twinChoice = 'eurostat.inflation'
-      } else if (namedEconomies.every((code) => !EUROSTAT_EUROPEAN_COUNTRIES.has(code))) {
+      } else {
         twinChoice = 'macro.inflation'
       }
     }
@@ -1654,15 +1727,32 @@ export function decide(
       familySwapped = true
     }
   }
+  // «Кто меньше всех грязит воздух выбросами» — выбросы CO₂ по странам,
+  // а не взвешенные частицы: слово «выбросами» тянет к macro.co2_emissions.
+  if (
+    question.tokens.some((token) => token.word.startsWith('выброс')) &&
+    metric.choice !== 'macro.co2_emissions' &&
+    ['air.aqi', 'air.pm10', 'air.pm25'].includes(metric.choice) &&
+    findMetric('macro.co2_emissions') != null
+  ) {
+    metric = { ...metric, choice: 'macro.co2_emissions' }
+    familySwapped = true
+  }
   // Евростат — только для его географий (12 круг): после близнецов страна
   // вне списка Евростата всё равно отвечает Всемирным банком.
   if (
-    ['eurostat.inflation', 'eurostat.unemployment'].includes(metric.choice) &&
+    ['eurostat.inflation', 'eurostat.unemployment', 'eurostat.gdp_growth'].includes(
+      metric.choice,
+    ) &&
     namedEconomies.length > 0 &&
     namedEconomies.every((code) => !EUROSTAT_GEOGRAPHIES.has(code))
   ) {
     const worldTwin =
-      metric.choice === 'eurostat.inflation' ? 'macro.inflation' : 'macro.unemployment'
+      metric.choice === 'eurostat.inflation'
+        ? 'macro.inflation'
+        : metric.choice === 'eurostat.gdp_growth'
+          ? 'macro.gdp'
+          : 'macro.unemployment'
     if (findMetric(worldTwin) != null) {
       metric = { ...metric, choice: worldTwin }
       familySwapped = true
@@ -1732,6 +1822,14 @@ export function decide(
   const atomicShareWord = question.tokens.some((token) =>
     ['атомн', 'ядерн', 'аэс'].some((stem) => token.word.startsWith(stem)),
   )
+  // «Атомные станции дают сколько процентов» — доля атома в генерации
+  // (energy.fuel_share), а не доля по странам OWID: есть «станции» и «дают».
+  const nuclearStationsWord =
+    atomicShareWord &&
+    question.tokens.some((token) => token.word.startsWith('станци')) &&
+    question.tokens.some(
+      (token) => token.word.startsWith('дают') || token.word.startsWith('процент'),
+    )
   const hasCountryEntity =
     (groupedEntities.country?.length ?? 0) > 0 || (groupedEntities.economy?.length ?? 0) > 0
   const inGridWord = question.tokens.some(
@@ -1743,7 +1841,15 @@ export function decide(
   // «Чистая энергия / чистота энергии / зелёность» без топливного контекста —
   // углеродоёмкость (факт), не доля возобновляемой энергетики (12 круг).
   const cleanEnergyWord = question.tokens.some((token) => token.word.startsWith('чист'))
-  if (cleanEnergyWord && energyWord && !fuelContextWord && !cleanPastApplied) {
+  if (nuclearStationsWord && findMetric('energy.fuel_share') != null) {
+    metric = {
+      ...metric,
+      choice: 'energy.fuel_share',
+      confidence: Math.max(metric.confidence, CONFIDENCE.strongFloor),
+    }
+    groupedEntities.fuel = ['nuclear']
+    familySwapped = true
+  } else if (cleanEnergyWord && energyWord && !fuelContextWord && !cleanPastApplied) {
     const intensity = findMetric('energy.intensity')
     if (intensity != null && metric.choice !== 'energy.intensity') {
       metric = {
@@ -1763,7 +1869,12 @@ export function decide(
       metric = { ...metric, choice: 'energy.intensity' }
       familySwapped = true
     }
-  } else if ((greenWord || atomicShareWord) && !inGridWord && !greenCanonApplied) {
+  } else if (
+    (greenWord || atomicShareWord) &&
+    !nuclearStationsWord &&
+    !inGridWord &&
+    !greenCanonApplied
+  ) {
     const shareTarget = greenWord ? 'owid.renewables_share' : 'owid.nuclear_share'
     if (findMetric(shareTarget) != null) {
       metric = { ...metric, choice: shareTarget }
@@ -1802,6 +1913,22 @@ export function decide(
       familySwapped = true
     }
   }
+  // «Солнечный ветер» — скорость солнечного ветра, а не доля возобновляемой
+  // энергетики (слово «солнечный» в её описании) и не пятна: ничья снята.
+  if (
+    findMetric('space.solar_wind_speed') != null &&
+    question.tokens.some((token) => token.word.startsWith('солнечн')) &&
+    question.tokens.some((token) => token.word.startsWith('ветер') || token.word.startsWith('ветр'))
+  ) {
+    if (metric.choice !== 'space.solar_wind_speed') {
+      metric = {
+        ...metric,
+        choice: 'space.solar_wind_speed',
+        confidence: Math.max(metric.confidence, CONFIDENCE.strongFloor),
+      }
+    }
+    familySwapped = true
+  }
   // «Толчки / землетрясения / тряска» без слов силы — счёт событий;
   // магнитуда — только со словами силы («сильнее», «мощнее», «магнитуда»)
   // (12 круг).
@@ -1816,7 +1943,17 @@ export function decide(
     ),
   )
   if (eventNoun && !quakeStrengthWord && metric.choice !== NOT_MENTIONED) {
-    if (metric.choice === 'geo.magnitude' && findMetric('geo.quakes') != null) {
+    if (
+      metric.choice === 'geo.quakes' &&
+      scan.hits.some((hit) => hit.aggregate === 'avg') &&
+      !question.tokens.some((token) => token.word.startsWith('скольк') || token.word === 'раз') &&
+      findMetric('geo.magnitude') != null
+    ) {
+      // «Насколько в среднем трясло Чили» — средняя магнитуда, а не среднее
+      // число событий (magnitude умеет avg, счёт — нет).
+      metric = { ...metric, choice: 'geo.magnitude' }
+      familySwapped = true
+    } else if (metric.choice === 'geo.magnitude' && findMetric('geo.quakes') != null) {
       metric = { ...metric, choice: 'geo.quakes' }
       familySwapped = true
     } else {
@@ -1891,6 +2028,7 @@ export function decide(
       )
     if (nuclearFuel && findMetric('owid.nuclear_share') != null) {
       metric = { ...metric, choice: 'owid.nuclear_share' }
+      delete groupedEntities.fuel
       familySwapped = true
       owidRankSwap = true
     } else if (greenWord && findMetric('owid.renewables_share') != null) {
@@ -1936,7 +2074,12 @@ export function decide(
   }
   // «Рост ВВП» по Евростату — только со словом роста; иначе уровень ВБ
   // (финальное решение — после family-swap, см. ниже).
-  if (growthWord && metric.choice === 'macro.gdp' && findMetric('eurostat.gdp_growth') != null) {
+  if (
+    growthWord &&
+    metric.choice === 'macro.gdp' &&
+    findMetric('eurostat.gdp_growth') != null &&
+    !(namedEconomies.length > 0 && namedEconomies.every((code) => !EUROSTAT_GEOGRAPHIES.has(code)))
+  ) {
     metric = { ...metric, choice: 'eurostat.gdp_growth' }
   }
 
@@ -2348,6 +2491,15 @@ export function decide(
     ) {
       continue
     }
+    // «Кто меньше всех грязит воздух выбросами» — «воздух» здесь контекст
+    // выбросов CO₂, а не отдельная тема качества воздуха.
+    if (
+      metric.choice === 'macro.co2_emissions' &&
+      ['воздух', 'воздуха', 'воздухе'].includes(token.word) &&
+      question.tokens.some((item) => item.word.startsWith('выброс'))
+    ) {
+      continue
+    }
     // «Кто вчера выиграл в футболе» — футбол и есть предмет (итог матча),
     // а не постороннее слово; без названного футбола «выиграл» — неясно.
     if (
@@ -2610,13 +2762,32 @@ export function decide(
     // compare), отвечают сравнением. У остальных владелец решил 16.12 (ADR-018):
     // «где теплее» — вопрос о победителе, ответ — ранг по максимуму за окно,
     // а не значения пары.
+    // «Где чаще трясёт: в Японии или в Чили» — рейтинг стран по числу
+    // событий, не сравнение значений пары (ADR-018).
+    if (sameKindPair && descriptor.id === 'geo.quakes') {
+      const quakeFrequency = question.tokens.some((token) => token.word === 'чаще')
+      const explicitPeriod = question.tokens.some(
+        (token) =>
+          token.word.startsWith('недел') ||
+          token.word === 'дней' ||
+          token.word.startsWith('месяц') ||
+          token.word.startsWith('год'),
+      )
+      if (quakeFrequency && !explicitPeriod) {
+        return 'rank'
+      }
+    }
     if (sameKindPair && question.tokens.some((token) => isComparativeWord(token.word))) {
       // Собственное сравнение-действие — только валюты, топливо, рекорды
       // (ADR-018); у остальных пар «где теплее» — победитель рангом.
       const compareAction =
         descriptor.entityKind === 'currency' ||
         descriptor.entityKind === 'fuel' ||
-        descriptor.id === 'meta.records'
+        descriptor.id === 'meta.records' ||
+        descriptor.id === 'owid.internet_users' ||
+        descriptor.id === 'owid.renewables_share' ||
+        (descriptor.id === 'eurostat.electricity_price' &&
+          question.tokens.some((token) => token.word.startsWith('домашн') || token.word === 'дом'))
       // «Где праздников больше — в Беларуси или в Польше»: количественная
       // пара счётного ряда — сравнение двух значений, а не рейтинг.
       const quantityPair =
@@ -2627,7 +2798,7 @@ export function decide(
       if (quantityPair) {
         return 'compare'
       }
-      return descriptor.supports.includes('compare') && compareAction ? 'compare' : 'rank'
+      return compareAction ? 'compare' : 'rank'
     }
     // Слова рода обязательны для ранжирования: «какая валюта…», «у кого…» —
     // либо подсказка вида совпала с показателем, либо сущности уже названы.
@@ -2682,8 +2853,20 @@ export function decide(
   const resolveAggregate = (
     descriptor: NonNullable<ReturnType<typeof findMetric>>,
   ): AggregateDecision => {
+    if (descriptor.id === 'meta.insights') {
+      return { choice: 'count', confidence: WEIGHTS.aggregateExplicit, explicit: true }
+    }
     const supports = (aggregate: Aggregate): boolean =>
       descriptor.custom != null || descriptor.supports.includes(aggregate)
+    // «Порывы до скольки завтра» — верхняя граница порывов (максимум), слово
+    // «до скольки» здесь не про минимум (минимум поддержан, но смысл обратный).
+    if (
+      descriptor.id === 'forecast.wind_gusts' &&
+      scan.hits.some((hit) => hit.aggregate === 'min') &&
+      supports('max')
+    ) {
+      return { choice: 'max', confidence: WEIGHTS.aggregateExplicit, explicit: true }
+    }
     // «Минимум пика тепла / минимум максимума температуры» — минимум по
     // суточному максимуму (12 круг), старше остальных слов действия.
     if (minMaxQuestion && (supports('min') || supports('max'))) {
@@ -2752,8 +2935,10 @@ export function decide(
     const avgExplicit = avgWord && supports('avg') && !averageByNature
     // Теплее/холоднее за многодневное окно в рейтинге — средняя температура
     // окна: «в каком городе за неделю было теплее всего» (blind-5 W002).
+    // Multi-day ranking weather: for «теплее/холоднее» over a period take the
+    // window average; «жарче всего» ranks by daily maximum (the phrase below).
     const heatCompare = question.tokens.some((token) =>
-      ['теплее', 'холоднее', 'жарче', 'прохладнее'].includes(token.word),
+      ['теплее', 'холоднее', 'прохладнее'].includes(token.word),
     )
     const rankedHeatAvg =
       heatCompare &&
@@ -3262,7 +3447,7 @@ export function decide(
     }
     // Период «сейчас» — последнее значение показателя: голый вопрос и «на
     // текущий момент» читаются как «сколько сейчас», не среднее за историю.
-    if (namedPeriod?.kind === 'now' && supports('last')) {
+    if (namedPeriod?.kind === 'now' && descriptor.supports.includes('last')) {
       return { choice: 'last', confidence: WEIGHTS.aggregateDefault, explicit: false }
     }
     // «За последний месяц» (единственное «последн…» в окне) без явного
@@ -3469,6 +3654,7 @@ export function decide(
                 'грязнее',
                 'чище',
                 'теплее',
+                'жарче',
                 'холоднее',
                 'сильнее',
                 'слабее',
@@ -3709,6 +3895,146 @@ export function decide(
       metric = { ...metric, choice: 'holidays.count' }
       winnerSwapped = true
     }
+  }
+
+  // «Сколько сейчас CO2 приходится на киловатт-час электричества» —
+  // углеродоёмкость (г CO₂/кВт·ч), а не выбросы страны по годам.
+  if (
+    metric.choice === 'macro.co2_emissions' &&
+    perKwhWord &&
+    findMetric('energy.intensity') != null
+  ) {
+    metric = { ...metric, choice: 'energy.intensity' }
+    familySwapped = true
+  }
+  // «В котором часу электроэнергия сегодня самая зелёная» — чистое окно
+  // факта по часам сегодня, а не годовая доля ВИЭ.
+  if (
+    greenWord &&
+    question.tokens.some(
+      (token) =>
+        token.word === 'часу' ||
+        token.word === 'сегодня' ||
+        token.word === 'сейчас' ||
+        token.word === 'щас',
+    ) &&
+    question.tokens.some((token) => token.word.startsWith('зелен')) &&
+    findMetric('energy.intensity') != null
+  ) {
+    metric = { ...metric, choice: 'energy.intensity' }
+    familySwapped = true
+  }
+  // «А завтра когда электричество будет самым чистым» — прогнозный ряд
+  // углеродоёмкости, а не факт (у факта на завтра данных нет).
+  if (
+    metric.choice === 'energy.intensity' &&
+    effectiveSide === 'future' &&
+    findMetric('energy.intensity_forecast') != null
+  ) {
+    metric = { ...metric, choice: 'energy.intensity_forecast' }
+    familySwapped = true
+  }
+  // «На завтра максимум для Вены сколько / средний максимум на завтра» —
+  // суточный максимум температуры прогноза (слово «максимум» само по себе
+  // действие, показатель не назван).
+  if (
+    metric.choice === NOT_MENTIONED &&
+    parsed.period?.kind === 'tomorrow' &&
+    (groupedEntities.location?.length ?? 0) > 0 &&
+    question.tokens.some((token) => token.word.startsWith('максимум')) &&
+    findMetric('forecast.temperature_max') != null
+  ) {
+    metric = {
+      ...metric,
+      choice: 'forecast.temperature_max',
+      confidence: CONFIDENCE.strongFloor,
+    }
+    winnerLevel = 1
+    familySwapped = true
+  }
+  // «Самый холодный момент завтра» — ночной минимум прогноза, не архив.
+  if (
+    effectiveSide === 'future' &&
+    ['weather.temperature', 'forecast.temperature', 'forecast.temperature_max'].includes(
+      metric.choice,
+    ) &&
+    question.tokens.some((token) => token.word.startsWith('холодн')) &&
+    findMetric('forecast.temperature_min') != null
+  ) {
+    metric = { ...metric, choice: 'forecast.temperature_min' }
+    familySwapped = true
+  }
+  // «До скольки завтра светло будет» — закат прогноза (время местное),
+  // а не цена электричества по слову «свет».
+  if (
+    effectiveSide === 'future' &&
+    question.tokens.some(
+      (token) => token.word.startsWith('светл') || token.word.startsWith('темне'),
+    ) &&
+    findMetric('forecast.sunset') != null
+  ) {
+    metric = { ...metric, choice: 'forecast.sunset' }
+    familySwapped = true
+  }
+  // «Насколько сильным будет солнце завтра» — УФ-индекс прогноза, а не
+  // порывы ветра по слову «сильным».
+  if (
+    effectiveSide === 'future' &&
+    question.tokens.some((token) => token.word.startsWith('солнц')) &&
+    !question.tokens.some(
+      (token) =>
+        token.word.startsWith('активност') ||
+        token.word.startsWith('пятн') ||
+        token.word.startsWith('ветер') ||
+        token.word.startsWith('ветр') ||
+        token.word.startsWith('восход') ||
+        token.word.startsWith('взойд') ||
+        token.word.startsWith('всход') ||
+        token.word.startsWith('восходит') ||
+        token.word.startsWith('закат') ||
+        token.word.startsWith('сядет') ||
+        token.word.startsWith('садит') ||
+        token.word.startsWith('света') ||
+        token.word.startsWith('светл') ||
+        token.word.startsWith('темне'),
+    ) &&
+    findMetric('forecast.uv_index') != null
+  ) {
+    metric = { ...metric, choice: 'forecast.uv_index' }
+    familySwapped = true
+  }
+  // «Какие записи ты уже собрал» — записи в хранилище, а не подписи
+  // петиций: слово «записей» выбирает хранилище, ничья снята.
+  if (
+    metric.choice === 'meta.records' &&
+    question.tokens.some((token) => token.word.startsWith('запис')) &&
+    !question.tokens.some(
+      (token) => token.word.startsWith('подпис') || token.word.startsWith('валют'),
+    )
+  ) {
+    familySwapped = true
+  }
+  // «Кто живёт дольше: японцы или итальянцы» — продолжительность жизни
+  // (максимум по странам), а не население; выбираем показатель до расчёта
+  // агрегата, чтобы «дольше» дало максимум, а не последнее значение.
+  if (
+    question.tokens.some((token) => token.word === 'дольше') &&
+    [
+      'macro.population',
+      'macro.life_expectancy',
+      'macro.gdp',
+      'macro.gdp_per_capita',
+      NOT_MENTIONED,
+    ].includes(metric.choice) &&
+    findMetric('macro.life_expectancy') != null
+  ) {
+    metric = {
+      ...metric,
+      choice: 'macro.life_expectancy',
+      confidence: Math.max(metric.confidence, CONFIDENCE.strongFloor),
+    }
+    winnerLevel = 1
+    familySwapped = true
   }
 
   const bestDescriptor = metric.choice === NOT_MENTIONED ? null : findMetric(metric.choice)

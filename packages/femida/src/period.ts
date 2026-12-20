@@ -39,6 +39,14 @@ export function nextWeekday(nowMs: number, weekday: number): string {
   return shiftDay(today, (wanted - current + 7) % 7)
 }
 
+/** Ближайший день недели в прошлом или сегодня (0 — воскресенье … 6 — суббота). */
+export function lastWeekday(nowMs: number, weekday: number): string {
+  const today = utcDay(nowMs)
+  const current = new Date(`${today}T00:00:00.000Z`).getUTCDay()
+  const wanted = ((Math.trunc(weekday) % 7) + 7) % 7
+  return shiftDay(today, -((current - wanted + 7) % 7))
+}
+
 /** День недели даты 'YYYY-MM-DD' по UTC: 0 — воскресенье … 6 — суббота. */
 export function weekdayOf(day: string): number {
   return new Date(`${day.slice(0, 10)}T00:00:00.000Z`).getUTCDay()
@@ -95,7 +103,7 @@ export function periodRange(period: Period, nowMs: number): Range {
       return { from: today, to: `${shiftDay(today, days - 1)}~` }
     }
     case 'weekday': {
-      const day = nextWeekday(nowMs, period.weekday)
+      const day = lastWeekday(nowMs, period.weekday)
       return { from: day, to: `${day}~` }
     }
     case 'weekend': {
@@ -179,7 +187,7 @@ export function periodText(period: Period, nowMs: number): string {
       const wanted = ((Math.trunc(period.weekday) % 7) + 7) % 7
       const name = WEEKDAY_ACCUSATIVE[wanted]
       const preposition = wanted === 2 ? 'во' : 'в'
-      return `${preposition} ${name}, ${fmtDayShort(nextWeekday(nowMs, wanted))}`
+      return `${preposition} ${name}, ${fmtDayShort(lastWeekday(nowMs, wanted))}`
     }
     case 'weekend': {
       const range = periodRange(period, nowMs)

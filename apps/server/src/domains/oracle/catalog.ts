@@ -138,7 +138,11 @@ const LOCATION_VALUES: EntityValue[] = WEATHER.locations.map((location) => ({
 
 // Валюты — 30 кодов Frankfurter в хранилище плюс база евро; подписи — именительный падеж.
 const CURRENCY_VALUES: EntityValue[] = [
-  { value: 'USD', label: 'доллар США', aliases: ['доллар', 'usd'] },
+  {
+    value: 'USD',
+    label: 'доллар США',
+    aliases: ['доллар', 'бакс', 'бакса', 'баксом', 'баксы', 'баксов', 'usd'],
+  },
   { value: 'EUR', label: 'евро', aliases: ['евро', 'eur'] },
   { value: 'GBP', label: 'фунт стерлингов', aliases: ['фунт', 'gbp'] },
   { value: 'CHF', label: 'швейцарский франк', aliases: ['франк', 'chf'] },
