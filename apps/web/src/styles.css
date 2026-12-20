@@ -1160,11 +1160,22 @@ img {
   font-size: 14px;
 }
 
-/* Ссылка в примечании («Мониторинг»): цель ≥ 32 px, строка не сдвигается. */
+/* Ссылка в примечании («Мониторинг»): цель ≥ 32 px, строка не сдвигается;
+   цвет и тонкое подчёркивание акцента — как у прозаических ссылок «О Pythia»,
+   без браузерного синего по умолчанию. */
 .panel__note a {
   display: inline-block;
   padding: 8px 4px;
   margin: -8px -1px;
+  color: var(--acc);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: color 0.18s var(--ease);
+}
+
+.panel__note a:hover {
+  color: var(--text-max);
 }
 
 /* ---------- Пилюли-статусы ---------- */
