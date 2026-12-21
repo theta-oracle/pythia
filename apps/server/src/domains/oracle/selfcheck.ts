@@ -38,22 +38,44 @@ export function isSelfCheckRunning(): boolean {
 }
 
 /**
- * Рамка по умолчанию для показателя и агрегата: период описателя, первое
- * значение вида сущности (как в smoke: словарь сущностей, не база данных),
- * форма «значение» — кроме агрегата compare.
+ * Представитель вида сущности по источнику: первый глобальный город/экономика
+ * (Минск, Афганистан) может отсутствовать в источнике (море, Евростат,
+ * праздники), и проверка получала ложный UNKNOWN вместо ответа.
+ */
+const SELF_CHECK_ENTITY: Partial<Record<string, string>> = {
+  'src-marine': 'oslo',
+  'src-eurostat': 'DEU',
+  'src-holidays': 'POL',
+}
+
+/**
+ * Рамка по умолчанию для показателя и агрегата: период описателя, значение
+ * вида сущности, доступное источнику, форма «значение» — кроме compare.
  */
 export function defaultFrameFor(descriptor: MetricDescriptor, aggregate: Aggregate): Frame {
   const entities: Frame['entities'] = {}
   if (descriptor.entityKind != null) {
-    const first = ENTITY_VALUES[descriptor.entityKind][0]?.value
+    const preferred = SELF_CHECK_ENTITY[descriptor.sourceId]
+    const first = preferred ?? ENTITY_VALUES[descriptor.entityKind][0]?.value
     if (first != null) {
       entities[descriptor.entityKind] = [first]
     }
   }
+  let period: Frame['period'] = descriptor.defaultPeriod
+  // У климата ряд начинается с 2025 года: изменение на окне по умолчанию
+  // упирается в пустое прошлое, а на 2030 году проверяет механизм целиком.
+  if (descriptor.sourceId === 'src-climate' && aggregate === 'change') {
+    period = { kind: 'year', year: 2030 }
+  }
+  // Петиции — архив с окном 7 дней по умолчанию, но данные источника
+  // заканчиваются раньше; 400 дней захватывает и текущее, и прошлое окно.
+  if (descriptor.sourceId === 'src-politics') {
+    period = { kind: 'lastDays', days: 400 }
+  }
   return {
     metric: descriptor.id,
     aggregate,
-    period: descriptor.defaultPeriod,
+    period,
     entities,
     mode: aggregate === 'compare' ? 'compare' : 'value',
     direction: null,

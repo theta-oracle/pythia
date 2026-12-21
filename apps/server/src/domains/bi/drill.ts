@@ -44,6 +44,7 @@ function reasonFromError(error: unknown): string {
   const cleaned = message
     .replace(/[A-Za-z]:\\[^\s'"]+/g, '')
     .replace(/file:\/\/[^\s'"]+/g, '')
+    .replace(/(?:^|\s)\/(?:[A-Za-z0-9._-]+\/)*[A-Za-z0-9._-]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
   if (cleaned === '') {

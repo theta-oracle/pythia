@@ -81,6 +81,18 @@ describe('рамка по умолчанию', () => {
     expect(defaultFrameFor(meta!, 'count').mode).toBe('value')
   })
 
+  it('самопроверка берёт сущность, доступную источнику', () => {
+    const marine = metricCatalog.find((metric) => metric.id === 'marine.wave_height')
+    const eurostat = metricCatalog.find((metric) => metric.id === 'eurostat.inflation')
+    const holidays = metricCatalog.find((metric) => metric.id === 'holidays.count')
+    expect(marine).not.toBeNull()
+    expect(eurostat).not.toBeNull()
+    expect(holidays).not.toBeNull()
+    expect(defaultFrameFor(marine!, 'last').entities).toEqual({ location: ['oslo'] })
+    expect(defaultFrameFor(eurostat!, 'avg').entities).toEqual({ economy: ['DEU'] })
+    expect(defaultFrameFor(holidays!, 'count').entities).toEqual({ economy: ['POL'] })
+  })
+
   it('каждая рамка — по агрегату из supports: всего рамок = Σ supports', () => {
     const total = metricCatalog.reduce((sum, metric) => sum + metric.supports.length, 0)
     const frames = metricCatalog.flatMap((metric) =>

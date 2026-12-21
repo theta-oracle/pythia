@@ -284,6 +284,21 @@ describe('validateAdhocSql: отказы', () => {
     expect(rejectReason('SELECT region FROM sales WHERE region = "x')).toContain('незакрытая')
     expect(rejectReason('SELECT region FROM sales WHERE region = [x')).toContain('незакрытая')
   })
+
+  it('отклоняет рекурсивные CTE и декартово перечисление таблиц через запятую', () => {
+    expect(
+      rejectReason(
+        'WITH RECURSIVE c(x) AS (SELECT 1 UNION ALL SELECT x + 1 FROM c) SELECT x FROM c',
+      ),
+    ).toContain('рекурсивные CTE')
+    expect(rejectReason('SELECT a.region FROM sales a, sales b, sales c')).toContain(
+      'через запятую',
+    )
+    // Запятые в списке выборки, аргументах функций и определении нескольких CTE — не join.
+    expect(okSql('SELECT region, ROUND(AVG(amount), 1) FROM sales GROUP BY region')).toContain(
+      'SELECT region',
+    )
+  })
 })
 
 describe('runAdhocSql: исполнение read-only', () => {

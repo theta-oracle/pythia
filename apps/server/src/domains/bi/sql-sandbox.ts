@@ -75,7 +75,6 @@ const SQL_KEYWORDS = new Set([
   'inner',
   'on',
   'with',
-  'recursive',
   'union',
   'all',
   'having',
@@ -408,6 +407,51 @@ function collectAliases(tokens: Token[]): Set<string> {
   return aliases
 }
 
+/** Запятая на верхнем уровне FROM — неявное декартово произведение таблиц. */
+function hasCommaJoin(tokens: Token[]): boolean {
+  let depth = 0
+  const inFrom: boolean[] = [false]
+  const clauseEnd = new Set([
+    'where',
+    'group',
+    'having',
+    'order',
+    'limit',
+    'offset',
+    'union',
+    'intersect',
+    'except',
+    'window',
+    'returning',
+  ])
+  for (const token of tokens) {
+    if (token.kind === 'punct' && token.value === '(') {
+      depth += 1
+      inFrom[depth] = false
+      continue
+    }
+    if (token.kind === 'punct' && token.value === ')') {
+      inFrom[depth] = false
+      depth = Math.max(0, depth - 1)
+      continue
+    }
+    if (token.kind === 'punct' && token.value === ',') {
+      if (inFrom[depth] === true) {
+        return true
+      }
+      continue
+    }
+    if (token.kind !== 'word') continue
+    const lower = token.value.toLowerCase()
+    if (lower === 'from') {
+      inFrom[depth] = true
+    } else if (clauseEnd.has(lower)) {
+      inFrom[depth] = false
+    }
+  }
+  return false
+}
+
 function checkStars(tokens: Token[]): string | null {
   for (let i = 0; i < tokens.length; i += 1) {
     if (!isPunct(tokens[i], '*')) continue
@@ -478,6 +522,15 @@ export function validateAdhocSql(
   const starError = checkStars(tokens)
   if (starError != null) {
     return { ok: false, reason: starError }
+  }
+  if (tokens.some((token) => token.kind === 'word' && token.value.toLowerCase() === 'recursive')) {
+    return { ok: false, reason: 'рекурсивные CTE (WITH RECURSIVE) запрещены' }
+  }
+  if (hasCommaJoin(tokens)) {
+    return {
+      ok: false,
+      reason: 'перечисление таблиц через запятую запрещено — используйте JOIN или одну таблицу',
+    }
   }
 
   const aliases = new Set<string>()
@@ -558,6 +611,7 @@ function sourceErrorReason(error: unknown): string {
   const cleaned = message
     .replace(/[A-Za-z]:\\[^\s'"]+/g, '')
     .replace(/file:\/\/[^\s'"]+/g, '')
+    .replace(/(?:^|\s)\/(?:[A-Za-z0-9._-]+\/)*[A-Za-z0-9._-]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
   const detail = cleaned === '' ? 'неизвестная ошибка' : cleaned.slice(0, MAX_REASON_LENGTH)

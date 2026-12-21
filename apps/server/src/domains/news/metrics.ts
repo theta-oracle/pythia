@@ -25,12 +25,12 @@ export const newsMetrics: MetricDescriptor[] = [
     change: 'percent',
     kind: 'series',
     canonical: true,
-    // Лента копит публикации: «за сутки» — сумма часов (ADR-015).
+    // Лента копит публикации; точка — день, значение дня — число публикаций.
     accumulate: true,
-    granularity: 'hour',
+    granularity: 'day',
     series: {
       table: 'news_stories',
-      time: 'published_at',
+      time: 'substr(published_at, 1, 10)',
       value: 'count(*)',
       where: 'published_at IS NOT NULL',
     },
@@ -39,6 +39,8 @@ export const newsMetrics: MetricDescriptor[] = [
       order: 'published_at DESC',
       titleColumn: 'title',
       timeColumn: 'published_at',
+      // Запись — последняя новость: её величина — момент публикации, не число.
+      valueKind: 'time',
     },
     defaultPeriod: WEEK,
   },

@@ -31,7 +31,7 @@ export const sportMetrics: MetricDescriptor[] = [
     granularity: 'day',
     series: {
       table: 'sport_matches',
-      time: 'played_at',
+      time: 'substr(played_at, 1, 10)',
       value: 'count(*)',
       where: 'played_at IS NOT NULL',
     },
@@ -62,7 +62,7 @@ export const sportMetrics: MetricDescriptor[] = [
     granularity: 'day',
     series: {
       table: 'sport_team_games',
-      time: 'played_at',
+      time: 'substr(played_at, 1, 10)',
       value: 'sum(goals_for)',
       entityColumn: 'team',
       where: 'played_at IS NOT NULL',
@@ -88,7 +88,7 @@ export const sportMetrics: MetricDescriptor[] = [
     granularity: 'day',
     series: {
       table: 'sport_team_games',
-      time: 'played_at',
+      time: 'substr(played_at, 1, 10)',
       value: 'sum(goals_against)',
       entityColumn: 'team',
       where: 'played_at IS NOT NULL',

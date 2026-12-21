@@ -129,7 +129,7 @@ export function WidgetCard({
 
       <div className="bi-widget__body">
         {loading && answer == null && (
-          <p className="state state--loading bi-widget__state">
+          <p className="state state--loading bi-widget__state" role="status">
             <span className="spinner" aria-hidden="true" /> Считаю…
           </p>
         )}

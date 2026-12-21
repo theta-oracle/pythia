@@ -284,7 +284,8 @@ export function isSparse(points: Point[], windowDays: number): boolean {
 
 /** Свежесть источника словами: «2 дек, 23:00», а голый год — «2025 годом». */
 function dataUntilText(until: string): string {
-  return /^\d{4}$/.test(until) ? `${until} годом` : fmtMoment(until)
+  const year = until.match(/^(\d{4})(?:-(?:12-31|01-01))?$/)
+  return year != null ? `${year[1]} годом` : fmtMoment(until)
 }
 
 /**
@@ -556,10 +557,14 @@ function coverageLoader(
   }
 }
 
-/** Значение колонки для записи: первая колонка ORDER BY — значение. */
-function recordValueColumn(order: string): string | null {
-  const first = order.split(/[\s,]+/)[0]
-  return first == null || first.length === 0 ? null : first
+/**
+ * Выражение значения записи: первый элемент ORDER BY без направления.
+ * Выражение может быть составным («home_goals + away_goals DESC»).
+ */
+export function recordValueColumn(order: string): string | null {
+  const first = order.split(',')[0]?.trim() ?? ''
+  const expression = first.replace(/\s+(?:ASC|DESC)\s*$/i, '').trim()
+  return expression.length === 0 ? null : expression
 }
 
 /** Разворот направления ORDER BY: максимум ↔ минимум по тому же описателю. */
@@ -597,6 +602,10 @@ export function loadRecord(
     return null
   }
   const search = records.entityMatch === 'search'
+  const timeValue = records.valueKind === 'time'
+  const selectValue = timeValue
+    ? `${records.timeColumn ?? valueColumn} AS v`
+    : `${valueColumn} AS v`
   const conditions: string[] = []
   const params: Array<string | number> = []
   if (records.timeColumn != null) {
@@ -617,7 +626,7 @@ export function loadRecord(
   }
   const where = conditions.length > 0 ? ` WHERE ${conditions.join(' AND ')}` : ''
   const searchColumn = records.entityColumn != null && search ? records.entityColumn : null
-  const sql = `SELECT ${records.titleColumn} AS title, ${valueColumn} AS v,
+  const sql = `SELECT ${records.titleColumn} AS title, ${selectValue},
        ${records.timeColumn ?? 'NULL'} AS t${searchColumn == null ? '' : `, ${searchColumn} AS e`}
      FROM ${records.table}${where}
      ORDER BY ${order}
@@ -627,7 +636,7 @@ export function loadRecord(
     .prepare(sql.replaceAll(/\s+/g, ' '))
     .all(...params, limit) as Array<{
     title: string | null
-    v: number | null
+    v: number | string | null
     t: string | null
     e?: string | null
   }>
@@ -643,7 +652,14 @@ export function loadRecord(
     ) {
       continue
     }
-    return { title: row.title, v: Number(row.v), t: row.t }
+    if (timeValue) {
+      return { title: row.title, v: 0, t: row.t ?? String(row.v) }
+    }
+    const numeric = Number(row.v)
+    if (!Number.isFinite(numeric)) {
+      return null
+    }
+    return { title: row.title, v: numeric, t: row.t }
   }
   return null
 }
@@ -670,6 +686,15 @@ const ONE_DIGIT = new Set([
   'macro.co2_emissions',
   'macro.inflation',
   'space.kp_index',
+  'marine.wave_height',
+  'marine.wave_period',
+  'marine.sea_temperature',
+  'climate.temperature',
+  'climate.temperature_max',
+  'climate.precipitation',
+  'owid.renewables_share',
+  'owid.nuclear_share',
+  'owid.internet_users',
 ])
 
 /**
@@ -744,6 +769,9 @@ export function aggregateValueText(
     // значение — момент; величина с единицей живёт в пояснении
     return { value: core.t == null ? '' : bestMomentText(core.t, nowMs) }
   }
+  if (aggregate === 'top' && descriptor.records?.valueKind === 'time') {
+    return { value: core.t == null ? '' : fmtMoment(core.t) }
+  }
   return { value: formatMetricValue(descriptor, core.v ?? 0), unit: descriptor.unit }
 }
 
@@ -803,6 +831,10 @@ function placePart(descriptor: MetricDescriptor, entity: EntityValue): string {
       return entity.label
     case 'project':
       return entity.label
+    case 'package':
+      return entity.label.length > 0 ? `пакет ${entity.label}` : ''
+    case 'team':
+      return entity.label.length > 0 ? `команда «${entity.label}»` : ''
     case 'topic':
       return entity.label.length > 0 ? `по теме: ${entity.label}` : ''
     default:
@@ -860,7 +892,9 @@ function metaLine(sourceId: string): string {
   const parts = [sourceName(sourceId)]
   const until = getDataUntil(sourceId)
   if (until != null) {
-    parts.push(`данные до ${fmtMoment(until)}`)
+    const year = until.match(/^(\d{4})(?:-(?:12-31|01-01))?$/)
+    const untilText = year != null ? `${year[1]} года` : fmtMoment(until)
+    parts.push(`данные до ${untilText}`)
   }
   parts.push(`получено ${fmtFetchTime(clockNow())}`)
   return parts.join(' · ')
@@ -1555,6 +1589,7 @@ const TOP_VALUE_WORD: Partial<Record<string, [string, string, string]>> = {
   'hn.stories': ['очко', 'очка', 'очков'],
   'hn.points': ['очко', 'очка', 'очков'],
   'hn.comments': ['комментарий', 'комментария', 'комментариев'],
+  'politics.petitions': ['подпись', 'подписи', 'подписей'],
 }
 
 /** Слово величины по показателю; у незнакомого — единица описателя. */
@@ -1577,10 +1612,11 @@ function topRecordHeader(
     return null
   }
   const title = humanTitle(descriptor, core.title)
-  return `«${title}» — ${formatMetricValue(descriptor, core.v ?? 0)} ${topValueWord(
-    descriptor,
-    core.v ?? 0,
-  )}`
+  if (descriptor.records?.valueKind === 'time') {
+    return `«${title}» — ${core.t == null ? '' : fmtMoment(core.t)}`.trimEnd()
+  }
+  const word = topValueWord(descriptor, core.v ?? 0)
+  return `«${title}» — ${formatMetricValue(descriptor, core.v ?? 0)}${word.length > 0 ? ` ${word}` : ''}`
 }
 
 function detailOf(
@@ -1673,7 +1709,10 @@ function detailOf(
             frame.period.kind === 'yesterday' ||
             frame.period.kind === 'tomorrow' ||
             frame.period.kind === 'dayAfterTomorrow'
-          const when = namedDay && core.t != null ? `, ${fmtMoment(core.t)}` : ''
+          const when =
+            namedDay && core.t != null && descriptor.records?.valueKind !== 'time'
+              ? `, ${fmtMoment(core.t)}`
+              : ''
           bits.push(`${periodPhrase(frame.period, aggregate, nowMs)}${when}`)
         }
         return bits.join(' · ')
@@ -1701,7 +1740,9 @@ function detailOf(
           ? ''
           : fullYear
             ? ` (${prev.from.slice(0, 4)} год)`
-            : ` (${fmtDayShort(prev.from)}${prev.from.slice(0, 4) === new Date(nowMs).getUTCFullYear().toString() ? '' : ' ' + prev.from.slice(0, 4)}–${fmtDayShort(prev.to.slice(0, 10))})`
+            : prev.from.slice(0, 10) === prev.to.slice(0, 10)
+              ? ` (${fmtDayShort(prev.from)})`
+              : ` (${fmtDayShort(prev.from)}${prev.from.slice(0, 4) === new Date(nowMs).getUTCFullYear().toString() ? '' : ' ' + prev.from.slice(0, 4)}–${fmtDayShort(prev.to.slice(0, 10))})`
       if (job.fxQuote != null) {
         // Стоимость X в евро: «евро стоил 0,9300 швейцарского франка (10 окт–8 ноя),
         // теперь 0,9259 (7 дек); франк подорожал к евро на 0,4 %»

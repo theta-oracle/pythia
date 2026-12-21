@@ -31,7 +31,7 @@ export const politicsMetrics: MetricDescriptor[] = [
     granularity: 'day',
     series: {
       table: 'politics_petitions',
-      time: 'created_at',
+      time: 'substr(created_at, 1, 10)',
       value: 'count(*)',
       where: 'created_at IS NOT NULL',
     },
@@ -62,7 +62,7 @@ export const politicsMetrics: MetricDescriptor[] = [
     granularity: 'day',
     series: {
       table: 'politics_petitions',
-      time: 'created_at',
+      time: 'substr(created_at, 1, 10)',
       value: 'sum(signatures)',
       where: 'created_at IS NOT NULL',
     },

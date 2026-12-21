@@ -7,6 +7,7 @@ import {
   isCollectNowMutation,
   isIntrospectionEnabled,
   jsonBodyTooLarge,
+  jsonParseError,
   maxQueryComplexity,
   maxQueryDepth,
   queryComplexity,
@@ -130,6 +131,31 @@ describe('jsonBodyTooLarge', () => {
     const next = vi.fn(() => {})
     const other = Object.assign(new Error('bad json'), { type: 'entity.parse.failed', status: 400 })
     jsonBodyTooLarge(other, makeReq(), res.res, next as unknown as NextFunction)
+    expect(next).toHaveBeenCalledTimes(1)
+    expect(res.statusCode).toBeNull()
+  })
+})
+
+describe('jsonParseError', () => {
+  it('битый JSON — 400 JSON BAD_JSON, без HTML и пути', () => {
+    const res = makeRes()
+    const error = Object.assign(new SyntaxError('Unexpected end of JSON input'), {
+      type: 'entity.parse.failed',
+      status: 400,
+    })
+    jsonParseError(error, makeReq(), res.res, makeNext())
+    expect(res.statusCode).toBe(400)
+    const body = res.body as { errors: Array<{ message: string; extensions: { code: string } }> }
+    expect(body.errors[0]?.extensions.code).toBe('BAD_JSON')
+    expect(body.errors[0]?.message).toContain('JSON')
+    expect(JSON.stringify(body)).not.toContain('C:\\')
+  })
+
+  it('посторонние ошибки уходят дальше по цепочке', () => {
+    const res = makeRes()
+    const next = vi.fn(() => {})
+    const other = new Error('boom')
+    jsonParseError(other, makeReq(), res.res, next as unknown as NextFunction)
     expect(next).toHaveBeenCalledTimes(1)
     expect(res.statusCode).toBeNull()
   })

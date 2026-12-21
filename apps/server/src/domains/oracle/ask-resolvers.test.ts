@@ -57,6 +57,26 @@ describe('резолверы «Спросить»', () => {
     })
   })
 
+  it('oracleAsk отклоняет вопрос длиннее 1000 символов', async () => {
+    await expect(askResolvers.Query.oracleAsk({}, { question: 'а'.repeat(1001) })).rejects.toThrow(
+      'длиннее 1000',
+    )
+  })
+
+  it('oracleFeedback отклоняет некорректную и слишком большую рамку', () => {
+    expect(
+      askResolvers.Mutation.oracleFeedback({}, { question: 'вопрос', frame: {} as never }),
+    ).toEqual({ ok: false, id: 0 })
+    const huge = {
+      ...previous,
+      entities: { location: ['minsk'], topic: ['т'.repeat(5000)] },
+    }
+    expect(askResolvers.Mutation.oracleFeedback({}, { question: 'вопрос', frame: huge })).toEqual({
+      ok: false,
+      id: 0,
+    })
+  })
+
   it('frameFromInput не принимает свойства прототипа за вид периода', () => {
     for (const kind of ['constructor', 'toString', '__proto__']) {
       expect(() =>

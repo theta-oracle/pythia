@@ -161,14 +161,11 @@ export function formatLocalTime(minutes: number): string {
  */
 export function pluralRu(count: number, forms: [one: string, few: string, many: string]): string {
   const abs = Math.abs(count)
-  if (abs >= 100) {
-    return forms[2]
-  }
   const mod100 = abs % 100
-  const last = mod100 % 10
   if (mod100 > 10 && mod100 < 20) {
     return forms[2]
   }
+  const last = mod100 % 10
   if (last > 1 && last < 5) {
     return forms[1]
   }

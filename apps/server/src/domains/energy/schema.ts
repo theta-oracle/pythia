@@ -61,9 +61,9 @@ export const energyTypeDefs = gql`
     id: ID!
     intervalFrom: String!
     intervalTo: String!
-    "Прогноз интенсивности, гСО₂/кВт·ч."
+    "Прогноз интенсивности, гCO₂/кВт·ч."
     forecast: Int
-    "Факт интенсивности, гСО₂/кВт·ч; null — ещё не посчитан оператором."
+    "Факт интенсивности, гCO₂/кВт·ч; null — ещё не посчитан оператором."
     actual: Int
     "Категория индекса: 'low', 'moderate', 'high', 'very high'."
     index: String
@@ -100,9 +100,9 @@ export const energyTypeDefs = gql`
   type CarbonDayPoint {
     "День UTC, YYYY-MM-DD."
     day: String!
-    "Средний факт за день, гСО₂/кВт·ч; null — факта не было."
+    "Средний факт за день, гCO₂/кВт·ч; null — факта не было."
     avgActual: Float
-    "Средний прогноз за день, гСО₂/кВт·ч."
+    "Средний прогноз за день, гCO₂/кВт·ч."
     avgForecast: Float
     "Средняя доля ветра за день, %."
     windShare: Float

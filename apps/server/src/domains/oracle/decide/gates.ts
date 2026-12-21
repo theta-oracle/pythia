@@ -25,6 +25,7 @@ import {
 } from '../catalog.js'
 import { isComparativeWord, UNDERSTOOD_AGGREGATE, type Decided } from './decide.js'
 import { GREETING_WORDS, isDomainWord, isStopWord } from './dicts.js'
+import { pluralRu } from '../format.js'
 import { labelKeysOf } from './entities.js'
 import { matchesMetricWord, metricWordLevel, NOT_MENTIONED, periodSideOf } from './evidence.js'
 import { GATES } from './params.js'
@@ -1087,7 +1088,7 @@ export function passGates(decided: Decided): GateResult {
       const know =
         related.length === 1
           ? `только «${decap(related[0]!.label)}»`
-          : `${related.length} показателя`
+          : `${related.length} ${pluralRu(related.length, ['показатель', 'показателя', 'показателей'])}`
       return {
         outcome: 'clarify',
         frame,
@@ -1174,7 +1175,9 @@ export function passGates(decided: Decided): GateResult {
       frame: decided.frameForMetric(other.id) as Frame,
     }))
     const know =
-      others.length === 1 ? `только «${decap(others[0]!.label)}»` : `${others.length} показателя`
+      others.length === 1
+        ? `только «${decap(others[0]!.label)}»`
+        : `${others.length} ${pluralRu(others.length, ['показатель', 'показателя', 'показателей'])}`
     return {
       outcome: 'clarify',
       frame,

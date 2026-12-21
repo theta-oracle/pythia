@@ -92,7 +92,14 @@ interface Fixture {
   definition: BiDefinition
 }
 
-function fixture(options: { policies?: boolean; adhocSql?: boolean; analystRls?: boolean } = {}): {
+function fixture(
+  options: {
+    policies?: boolean
+    adhocSql?: boolean
+    analystRls?: boolean
+    hiddenRegion?: boolean
+  } = {},
+): {
   service: BiService
   fixture: Fixture
 } {
@@ -114,6 +121,18 @@ function fixture(options: { policies?: boolean; adhocSql?: boolean; analystRls?:
             values: ['moscow'],
             roles: ['analyst'],
           },
+        ],
+      },
+    }
+  }
+  if (options.hiddenRegion === true) {
+    definition = {
+      ...definition,
+      policies: {
+        ...definition.policies,
+        hiddenColumns: [
+          ...(definition.policies?.hiddenColumns ?? []),
+          { id: 'viewer-region', column: 'region', roles: ['viewer'] },
         ],
       },
     }
@@ -465,6 +484,53 @@ describe('BiService B2: RLS/CLS-политики', () => {
     expect(sqlAllowed.status).toBe('answer')
     expect(sqlAllowed.rowCount).toBeGreaterThan(0)
     expect(sqlAllowed.columns).toEqual(['region'])
+  })
+
+  it('скрытая колонка измерения закрывает разрез, фильтр, вопрос и drill', () => {
+    const { service } = fixture({ policies: true, hiddenRegion: true })
+    const owner = service.setupOwner('owner', 'secret-pass', 'Владелец')
+    const ownerActor = service.resolveActor(owner.token)
+    const viewer = loginAs(service, owner.user, 'viewer', 'viewer')
+    const base: BiQueryInput = {
+      metric: 'sales.revenue',
+      period: { kind: 'lastDays', days: 30 },
+      filters: [],
+      groupBy: null,
+      limit: 5,
+      action: 'value',
+      order: 'desc',
+    }
+
+    const byRegion = service.query({ ...base, groupBy: 'region' }, viewer.actor)
+    expect(byRegion.status).toBe('unknown')
+    expect(byRegion.reason).toContain('недостаточно прав для измерения')
+
+    const filtered = service.query(
+      { ...base, filters: [{ dimension: 'region', values: ['moscow'] }] },
+      viewer.actor,
+    )
+    expect(filtered.status).toBe('unknown')
+    expect(filtered.reason).toContain('недостаточно прав для измерения')
+
+    const asked = service.ask('выручка по регионам за 30 дней', viewer.actor)
+    expect(asked.outcome).toBe('refuse')
+    expect(asked.reason).toContain('недостаточно прав')
+
+    const deniedDrill = service.drill(
+      { ...base, filters: [{ dimension: 'region', values: ['moscow'] }] },
+      viewer.actor,
+    )
+    expect(deniedDrill.status).toBe('unknown')
+    expect(deniedDrill.reason).toContain('недостаточно прав')
+
+    // Общий итог без разреза/фильтра по скрытому измерению доступен,
+    // а его колонка не выводится в drill-down.
+    expect(service.query(base, viewer.actor).status).toBe('answer')
+    const drill = service.drill(base, viewer.actor, 5)
+    expect(drill.status).toBe('answer')
+    expect(drill.columns.some((column) => column.id === 'region')).toBe(false)
+    // Владелец политикой не ограничен.
+    expect(service.query({ ...base, groupBy: 'region' }, ownerActor).status).toBe('answer')
   })
 })
 

@@ -99,7 +99,7 @@ function withQuestionJournal(): typeof askResolvers {
           const ore = oreOf(asking.decision)
           logOracleQuestion({
             asked_at: new Date().toISOString(),
-            question: args.question,
+            question: args.question.slice(0, 1000),
             outcome: asking.outcome,
             metric: asking.frame?.metric ?? null,
             confidence: ore.confidence,
@@ -152,6 +152,7 @@ async function main() {
       { typeDefs: askTypeDefs, resolvers: withQuestionJournal() },
       { typeDefs: oracleHealthTypeDefs, resolvers: oracleHealthResolvers },
     ]),
+    includeStacktraceInErrorResponses: false,
   })
   await server.start()
 

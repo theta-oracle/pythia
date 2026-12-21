@@ -105,20 +105,26 @@ export async function collectPolitics(): Promise<PoliticsCollectResult> {
   const first = await fetchJson<PetitionPage>(pageUrl(POLITICS.listUrl, 1, POLITICS.pageSize))
   const lastPage = lastPageNumber(first.links, POLITICS.pagesPerRun)
   const startPage = Math.max(1, lastPage - POLITICS.pagesPerRun + 1)
-  let processed = pageToRows(first).length
+  let processed = 0
   const writeAll = db.transaction((rows: PetitionRow[]) => {
     for (const row of rows) {
       upsert.run({ ...row, upsertedAt })
     }
   })
-  for (let page = startPage; page <= lastPage; page += 1) {
-    if (page > 1 || startPage > 1) {
-      const data = await fetchJson<PetitionPage>(pageUrl(POLITICS.listUrl, page, POLITICS.pageSize))
-      const rows = pageToRows(data)
-      writeAll(rows)
-      processed += rows.length
-      await pause(500)
-    }
+  // Первая страница уже получена выше — записываем её, только если она входит
+  // в окно последних страниц (иначе её строки не должны попадать в processed).
+  if (startPage <= 1) {
+    const firstRows = pageToRows(first)
+    writeAll(firstRows)
+    processed += firstRows.length
+    await pause(500)
+  }
+  for (let page = Math.max(2, startPage); page <= lastPage; page += 1) {
+    const data = await fetchJson<PetitionPage>(pageUrl(POLITICS.listUrl, page, POLITICS.pageSize))
+    const rows = pageToRows(data)
+    writeAll(rows)
+    processed += rows.length
+    await pause(500)
   }
   const inserted = countOf() - before
   return { inserted, updated: processed - inserted }

@@ -54,7 +54,7 @@ export function AnswerCard({
   }
   if (state.kind === 'loading') {
     return (
-      <section className="answer" role="status">
+      <section className="answer">
         <OracleLoader text="Считаю ответ…" />
       </section>
     )
@@ -62,7 +62,7 @@ export function AnswerCard({
   if (state.kind === 'error') {
     const failure = describeError(state.error)
     return (
-      <section className="answer" role="status">
+      <section className="answer" role="alert">
         <p className="answer__label">Ответ</p>
         <p className="answer__value answer__value--empty">{failure.title}</p>
         <p className="answer__detail" title={failure.detail}>
@@ -322,13 +322,22 @@ function ShareButton({ question, frame = null }: { question: string; frame?: Ora
       .catch(() => finish(false))
   }
   return (
-    <button type="button" className="answer__action" onClick={copy}>
-      {status === 'copied'
-        ? 'Ссылка скопирована'
-        : status === 'error'
-          ? 'Не удалось скопировать'
-          : 'Скопировать ссылку'}
-    </button>
+    <>
+      <button type="button" className="answer__action" onClick={copy}>
+        {status === 'copied'
+          ? 'Ссылка скопирована'
+          : status === 'error'
+            ? 'Не удалось скопировать'
+            : 'Скопировать ссылку'}
+      </button>
+      <span className="vh" role="status">
+        {status === 'copied'
+          ? 'Ссылка скопирована'
+          : status === 'error'
+            ? 'Не удалось скопировать'
+            : ''}
+      </span>
+    </>
   )
 }
 
@@ -347,6 +356,19 @@ function FeedbackForm({ question, frame }: { question: string; frame: OracleFram
   const [done, setDone] = useState(false)
   const [failed, setFailed] = useState(false)
   const [send, sendState] = useMutation(ORACLE_FEEDBACK_MUTATION)
+  const openButtonRef = useRef<HTMLButtonElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const wasOpenRef = useRef(false)
+
+  useEffect(() => {
+    if (open) {
+      wasOpenRef.current = true
+      inputRef.current?.focus()
+    } else if (wasOpenRef.current) {
+      wasOpenRef.current = false
+      openButtonRef.current?.focus()
+    }
+  }, [open])
 
   if (done) {
     return (
@@ -357,7 +379,12 @@ function FeedbackForm({ question, frame }: { question: string; frame: OracleFram
   }
   if (!open) {
     return (
-      <button type="button" className="answer__feedback-open" onClick={() => setOpen(true)}>
+      <button
+        ref={openButtonRef}
+        type="button"
+        className="answer__feedback-open"
+        onClick={() => setOpen(true)}
+      >
         Ответ неверный
       </button>
     )
@@ -391,6 +418,8 @@ function FeedbackForm({ question, frame }: { question: string; frame: OracleFram
       <label className="answer__feedback-label">
         Что не так с ответом?
         <input
+          ref={inputRef}
+          autoFocus
           className="answer__feedback-input"
           type="text"
           maxLength={500}

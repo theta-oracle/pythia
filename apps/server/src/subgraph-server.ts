@@ -23,6 +23,7 @@ export async function startSubgraph(config: SubgraphConfig): Promise<void> {
 
   const server = new ApolloServer({
     schema: buildSubgraphSchema(config.modules),
+    includeStacktraceInErrorResponses: false,
   })
   await server.start()
 

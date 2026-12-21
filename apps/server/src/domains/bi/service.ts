@@ -597,9 +597,31 @@ export class BiService {
       return { error: `показатель «${frame.metric}» не найден в реестре` }
     }
     const hiddenColumns = hiddenColumnsFor(def, actor.role)
+    const hiddenSet = new Set(hiddenColumns)
     const usedColumns = metricColumns(metric).map((column) => column.toLowerCase())
-    if (hiddenColumns.length > 0 && usedColumns.some((column) => hiddenColumns.includes(column))) {
+    if (hiddenColumns.length > 0 && usedColumns.some((column) => hiddenSet.has(column))) {
       return { error: `недостаточно прав для показателя «${metric.label}»` }
+    }
+    // Колоночная политика скрывает не только колонки агрегата, но и
+    // измерения: иначе скрытое значение читается через фильтр/разрез/drill.
+    const hiddenDimensionIds = new Set(
+      def.dimensions
+        .filter((dim) => dim.source === metric.source && hiddenSet.has(dim.column.toLowerCase()))
+        .map((dim) => dim.id),
+    )
+    for (const filter of frame.filters) {
+      if (hiddenDimensionIds.has(filter.dimension)) {
+        const dimension = def.dimensions.find((item) => item.id === filter.dimension)
+        return {
+          error: `недостаточно прав для измерения «${dimension?.label ?? filter.dimension}»`,
+        }
+      }
+    }
+    if (frame.groupBy != null && hiddenDimensionIds.has(frame.groupBy)) {
+      const dimension = def.dimensions.find((item) => item.id === frame.groupBy)
+      return {
+        error: `недостаточно прав для измерения «${dimension?.label ?? frame.groupBy}»`,
+      }
     }
     const filters: BiFilterInput[] = frame.filters.map((filter) => ({
       dimension: filter.dimension,
@@ -783,7 +805,7 @@ export class BiService {
     const auditAsk = (run: { answer: BiAnswer | null; reason: string | null; status: string }) => {
       this.recordAudit(actor, {
         action: 'ask',
-        metric: run.answer?.label != null ? undefined : null,
+        metric: null,
         question,
         sql: run.answer?.provenance.sql ?? null,
         status: run.status,

@@ -18,6 +18,7 @@ import {
   fxDirectionWord,
   formatMetricValue,
   aggregateValueText,
+  recordValueColumn,
   isSparse,
   lastOf,
   levelLabel,
@@ -402,7 +403,7 @@ describe('дефект 8: числа и склонения', () => {
 
   it('склонения: 744 — «много», 24/2 — «несколько», 1 — «один»', () => {
     expect(pluralRu(744, ['часовое наблюдение', 'часовых наблюдения', 'часовых наблюдений'])).toBe(
-      'часовых наблюдений',
+      'часовых наблюдения',
     )
     expect(pluralRu(24, ['часовое наблюдение', 'часовых наблюдения', 'часовых наблюдений'])).toBe(
       'часовых наблюдения',
@@ -410,7 +411,7 @@ describe('дефект 8: числа и склонения', () => {
     expect(pluralRu(1, ['событие', 'события', 'событий'])).toBe('событие')
     expect(pluralRu(2, ['событие', 'события', 'событий'])).toBe('события')
     expect(pluralRu(5, ['событие', 'события', 'событий'])).toBe('событий')
-    expect(pluralRu(744, ['день', 'дня', 'дней'])).toBe('дней')
+    expect(pluralRu(744, ['день', 'дня', 'дней'])).toBe('дня')
   })
 })
 
@@ -800,9 +801,9 @@ describe('полировка 1: заголовок записи первым в 
     expect(answer.status).toBe('answer')
     // главное значение — число, карточка на него рассчитана
     expect(answer.value).toMatch(/^[\d\s]+$/)
-    expect(answer.detail).toMatch(/^«.+» — [\d\s]+ просмотров · Английская Википедия · за 7 дней/)
+    expect(answer.detail).toMatch(/^«.+» — [\d\s]+ просмотр\w* · Английская Википедия · за 7 дней/)
     // слово величины названо один раз
-    expect(answer.detail.match(/просмотров/g)).toHaveLength(1)
+    expect(answer.detail.match(/просмотр\w*/g)).toHaveLength(1)
   })
 
   it('живой ряд: два проекта — заголовок впереди, обе строки после него', async () => {
@@ -815,7 +816,7 @@ describe('полировка 1: заголовок записи первым в 
       direction: null,
     })
     expect(answer.status).toBe('answer')
-    expect(answer.detail).toMatch(/^«.+» — [\d\s]+ просмотров · за 7 дней/)
+    expect(answer.detail).toMatch(/^«.+» — [\d\s]+ просмотр\w* · за 7 дней/)
     expect(answer.detail).toContain('Английская Википедия — ')
     expect(answer.detail).toContain('Русская Википедия — ')
   })
@@ -834,6 +835,59 @@ describe('полировка 1: заголовок записи первым в 
     expect(answer.detail).toContain('за вчера, ')
     // момент записи назван рядом с периодом, а не после заголовка
     expect(answer.detail).toMatch(/за вчера, \d{1,2} \S+, \d{2}:\d{2} UTC$/)
+  })
+})
+
+describe('точность формата и записи-рекорды (аудит 21.12)', () => {
+  it('pluralRu склоняет сотни по последним двум цифрам (101 день, 164 дня, 583 дня)', () => {
+    const forms: [string, string, string] = ['день', 'дня', 'дней']
+    expect(pluralRu(101, forms)).toBe('день')
+    expect(pluralRu(102, forms)).toBe('дня')
+    expect(pluralRu(111, forms)).toBe('дней')
+    expect(pluralRu(164, forms)).toBe('дня')
+    expect(pluralRu(583, forms)).toBe('дня')
+    expect(pluralRu(2050, forms)).toBe('дней')
+  })
+
+  it('выражение значения записи сохраняет составной ORDER BY и направление отбрасывает', () => {
+    expect(recordValueColumn('home_goals + away_goals DESC, played_at DESC')).toBe(
+      'home_goals + away_goals',
+    )
+    expect(recordValueColumn('published_at DESC')).toBe('published_at')
+  })
+
+  it('море, климат и OWID печатают один знак после запятой', () => {
+    const cases: Array<[string, number, string]> = [
+      ['marine.wave_height', 0.1, '0,1'],
+      ['marine.wave_period', 4.4, '4,4'],
+      ['marine.sea_temperature', 3.7, '3,7'],
+      ['climate.temperature', 3.7, '3,7'],
+      ['climate.temperature_max', 5.2, '5,2'],
+      ['climate.precipitation', 0.38, '0,4'],
+      ['owid.renewables_share', 32.4, '32,4'],
+      ['owid.nuclear_share', 37.25, '37,3'],
+      ['owid.internet_users', 94.26, '94,3'],
+    ]
+    for (const [id, value, expected] of cases) {
+      expect(formatMetricValue(descriptorFixture({ id }), value), id).toBe(expected)
+    }
+  })
+
+  it('запись-новость отдаёт момент времени, а не NaN', () => {
+    const descriptor = descriptorFixture({
+      id: 'news.stories',
+      kind: 'series',
+      records: {
+        table: 'news_stories',
+        order: 'published_at DESC',
+        titleColumn: 'title',
+        timeColumn: 'published_at',
+        valueKind: 'time',
+      },
+    })
+    expect(aggregateValueText(descriptor, 'top', { t: '2026-12-21T12:00:00Z' }, NOW).value).toBe(
+      fmtMoment('2026-12-21T12:00:00Z'),
+    )
   })
 })
 

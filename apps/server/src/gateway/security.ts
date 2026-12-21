@@ -103,6 +103,27 @@ export const jsonBodyTooLarge: ErrorRequestHandler = (error, _req, res, next) =>
 }
 
 /**
+ * Разбор тела JSON не удался: вместо HTML-страницы express с текстом ошибки
+ * и путями отдаём короткий JSON в форме GraphQL-ошибки.
+ */
+export const jsonParseError: ErrorRequestHandler = (error, _req, res, next) => {
+  const shaped = error as { type?: string; status?: number; statusCode?: number } | null
+  const status = shaped?.status ?? shaped?.statusCode
+  if (shaped?.type === 'entity.parse.failed' || error instanceof SyntaxError || status === 400) {
+    res.status(400).json({
+      errors: [
+        {
+          message: 'Некорректный JSON в теле запроса.',
+          extensions: { code: 'BAD_JSON' },
+        },
+      ],
+    })
+    return
+  }
+  next(error)
+}
+
+/**
  * Интроспекция схемы: в production выключена — наружу не выдаётся карта типов
  * (требование E2.1); для отладки собранного шлюза возвращается переменной
  * GATEWAY_INTROSPECTION=1. Вне production включена всегда — на ней строятся

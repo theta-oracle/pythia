@@ -48,6 +48,10 @@ export function DrillDialog({
   useEffect(() => {
     restoreRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null
+    const root = document.getElementById('root')
+    root?.setAttribute('inert', '')
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     dialogRef.current?.focus()
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -81,6 +85,8 @@ export function DrillDialog({
     document.addEventListener('keydown', onKeyDown)
     return () => {
       document.removeEventListener('keydown', onKeyDown)
+      document.body.style.overflow = previousOverflow
+      root?.removeAttribute('inert')
       restoreRef.current?.focus()
     }
   }, [onClose])

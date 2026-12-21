@@ -12,6 +12,7 @@ import {
   gatewaySecurityPlugin,
   isIntrospectionEnabled,
   jsonBodyTooLarge,
+  jsonParseError,
   MAX_BODY_BYTES,
   securityHeaders,
 } from '../gateway/security.js'
@@ -70,6 +71,7 @@ async function startGateway(): Promise<void> {
   // Предел тела запроса (1 МБ): сверх — понятный отказ 413 вместо HTML-ошибки body-parser.
   app.use(express.json({ limit: MAX_BODY_BYTES }))
   app.use(jsonBodyTooLarge)
+  app.use(jsonParseError)
 
   const gateway = new ApolloGateway({
     supergraphSdl: new IntrospectAndCompose({
@@ -97,6 +99,8 @@ async function startGateway(): Promise<void> {
 
   const server = new ApolloServer({
     gateway,
+    // Стек ошибок не отдаём наружу даже в dev-режиме.
+    includeStacktraceInErrorResponses: false,
     // Интроспекция схемы: выключена в production, включается обратно GATEWAY_INTROSPECTION=1.
     introspection: isIntrospectionEnabled(),
     // Пределы глубины/сложности и право на запуск сбора — до подграф (E2.1, E2.2).

@@ -126,11 +126,13 @@ export interface MetricDescriptor {
   }
   records?: {
     table: string
-    order: string // SQL-фрагмент ORDER BY; первая колонка — значение
+    order: string // SQL-фрагмент ORDER BY; первая колонка (или выражение) — значение
     titleColumn: string
     timeColumn?: string
     entityColumn?: string
     entityMatch?: 'equals' | 'search'
+    /** Вид значения записи: time — момент времени (последняя новость), не число. */
+    valueKind?: 'number' | 'time'
   }
   custom?: (frame: Frame) => OracleAnswer | Promise<OracleAnswer>
   normal?: (frame: Frame) => Promise<Array<{ t: string; v: number }> | null> // ряд нормы для vs_normal

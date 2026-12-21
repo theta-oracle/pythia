@@ -1033,6 +1033,9 @@ export const ORACLE_CHECK_RUNS_TO_KEEP = 20
 /** Сколько последних строк остаётся в журнале вопросов. */
 export const ORACLE_QUESTIONS_TO_KEEP = 5_000
 
+/** Сколько последних строк остаётся в журнале обратной связи. */
+export const ORACLE_FEEDBACK_TO_KEEP = 5_000
+
 /** Строка журнала самопроверки (oracle_checks). */
 export interface OracleCheckRow {
   id?: number
@@ -1290,4 +1293,11 @@ export function pruneOracleLogs(): void {
        )`,
     )
     .run(ORACLE_QUESTIONS_TO_KEEP)
+  database
+    .prepare(
+      `DELETE FROM oracle_feedback WHERE id NOT IN (
+         SELECT id FROM oracle_feedback ORDER BY id DESC LIMIT ?
+       )`,
+    )
+    .run(ORACLE_FEEDBACK_TO_KEEP)
 }

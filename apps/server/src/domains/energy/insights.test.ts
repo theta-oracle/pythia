@@ -26,7 +26,7 @@ describe('правила наблюдений углеродоёмкости', (
       indexName: 'moderate',
     })
     expect(result?.title).toBe('Углеродоёмкость сейчас: 213 — умеренная')
-    expect(result?.detail).toContain('213 гСО₂/кВт·ч')
+    expect(result?.detail).toContain('213 гCO₂/кВт·ч')
     expect(result?.detail).toContain('8 декабря, 07:00')
     expect(result?.refId).toBe('2026-12-08T07:00Z')
     expect(currentCarbonInsight(null)).toBeNull()
