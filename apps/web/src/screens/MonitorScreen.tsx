@@ -73,7 +73,7 @@ export function MonitorScreen() {
         <h1 className="screen__title">Мониторинг</h1>
         <p className="screen__hint">
           Шлюз, службы и запросы
-          {updatedAt ? ` · обновлено ${updatedAt}` : ''}
+          {updatedAt ? ` · сбор ${updatedAt}` : ''}
           {gateway ? ` · лимит ${gateway.rateLimit.limitRps} запросов/с` : ''}
         </p>
       </header>

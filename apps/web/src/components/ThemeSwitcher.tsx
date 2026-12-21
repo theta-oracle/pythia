@@ -1,31 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ACCENTS, THEMES, useAppearance } from '../theme'
 
-/** Цвет образца для поверхностей и акцентов — тот же, что в токенах. */
-const THEME_SWATCH: Record<string, string> = {
-  graphite: 'linear-gradient(135deg, #1A1D20 50%, #313539 50%)',
-  porcelain: 'linear-gradient(135deg, #F8FAFD 50%, #E9EDF2 50%)',
-  paper: 'linear-gradient(135deg, #FCFAF7 50%, #E8E4DF 50%)',
-}
-
-function accentSwatch(id: string, dark: boolean): string {
-  const light: Record<string, string> = {
-    castalia: '#2C4BB5',
-    gold: '#6C4C00',
-    python: '#006340',
-    laurel: '#7C2E75',
-    coral: '#902A18',
-  }
-  const night: Record<string, string> = {
-    castalia: '#9DB5F8',
-    gold: '#F4CA84',
-    python: '#94E6BC',
-    laurel: '#F8B9EF',
-    coral: '#F0A08F',
-  }
-  return (dark ? night : light)[id] ?? '#2C4BB5'
-}
-
 export function ThemeSwitcher() {
   const { theme, accent, setTheme, setAccent } = useAppearance()
   const [open, setOpen] = useState(false)
@@ -112,7 +87,7 @@ export function ThemeSwitcher() {
                 aria-pressed={entry.id === theme}
                 onClick={() => setTheme(entry.id)}
               >
-                <span className="swatch" style={{ background: THEME_SWATCH[entry.id] }} />
+                <span className="swatch" data-swatch={entry.id} />
                 <span className="option__text">
                   <span className="option__label">{entry.label}</span>
                   <span className="option__hint">{entry.hint}</span>
@@ -128,7 +103,8 @@ export function ThemeSwitcher() {
                 key={entry.id}
                 type="button"
                 className={`swatch swatch--round${entry.id === accent ? ' swatch--on' : ''}`}
-                style={{ background: accentSwatch(entry.id, dark) }}
+                data-accent-swatch={entry.id}
+                data-dark={dark ? '1' : '0'}
                 aria-label={entry.label}
                 aria-pressed={entry.id === accent}
                 title={entry.label}

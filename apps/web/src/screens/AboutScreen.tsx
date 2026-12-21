@@ -87,7 +87,7 @@ function SourcesTopic() {
       </h1>
       <p className="about__text">
         Pythia собирает данные из открытых источников без ключей и платных подписок. У каждого
-        источника есть лицензия и ссылка на первоисточник — они видны в таблице. Данные обновляются
+        источника есть лицензия и ссылка на первоисточник — они видны в таблице. Данные приходят со
         сбором; если источник отстаёт или недоступен, это видно по статусу и дате.
       </p>
       {latestRun != null && (
@@ -149,7 +149,7 @@ function SourceRow({ source }: { source: AboutSource }) {
   const host = sourceHost(source.url)
   const ago = formatTimeAgo(source.lastRunAt)
   const until = formatDataUntil(source.dataUntil)
-  const lead = source.status === 'OK' ? 'обновлён' : 'последний запуск'
+  const lead = source.status === 'OK' ? 'собран' : 'последний сбор'
   const freshness = [ago && `${lead} ${ago}`, until && `данные до ${until}`]
     .filter((part): part is string => part != null)
     .join(' · ')

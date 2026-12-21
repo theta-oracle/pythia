@@ -44,7 +44,6 @@
 
 :root {
   --ease: cubic-bezier(0.22, 0.72, 0.24, 1);
-  --ease-soft: cubic-bezier(0.33, 0, 0.2, 1);
   --spring: cubic-bezier(0.3, 1.45, 0.5, 1);
   --bar-h: 56px;
   --gut: clamp(16px, 4vw, 48px);
@@ -72,10 +71,8 @@
   color-scheme: dark;
   --bg: #1a1d20;
   --panel: #1f2327;
-  --plate: #272b2f;
   --deep: #0c0f13;
   --tile: #313539;
-  --tile-hi: #373b3f;
   --tab-on: #2f3337;
   --edge: #4c5055;
   --well: #16191d;
@@ -83,7 +80,6 @@
   --text-max: #ffffff;
   --text-soft: #c4c4c4;
   --muted: #a8a8a8;
-  --faint: #a0a6ae;
   --acc: #9db5f8;
   --acc-ink: #0c0f13;
   --ok: #94e6bc;
@@ -99,10 +95,8 @@
   color-scheme: light;
   --bg: #f8fafd;
   --panel: #e9edf2;
-  --plate: #e0e5eb;
   --deep: #cbd2d8;
   --tile: #fcfdff;
-  --tile-hi: #feffff;
   --tab-on: #f3f6fa;
   --edge: #cfd5dc;
   --well: #dde2e9;
@@ -110,7 +104,6 @@
   --text-max: #030711;
   --text-soft: #282e38;
   --muted: #5a616c;
-  --faint: #5c646f;
   --acc: #2c4bb5;
   --acc-ink: #ffffff;
   --ok: #006340;
@@ -126,10 +119,8 @@
   color-scheme: light;
   --bg: #fcfaf7;
   --panel: #f0ece9;
-  --plate: #e8e4df;
   --deep: #d5d0ca;
   --tile: #fdfcfa;
-  --tile-hi: #fffffe;
   --tab-on: #f8f5f2;
   --edge: #d9d3cc;
   --well: #e6e1db;
@@ -137,7 +128,6 @@
   --text-max: #0b0603;
   --text-soft: #322d28;
   --muted: #665f5a;
-  --faint: #68625c;
   --acc: #2c4bb5;
   --acc-ink: #ffffff;
   --ok: #006340;
@@ -2392,4 +2382,77 @@ a.row__main:hover .row__title {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* Образцы переключателя темы — токены, без hex в TSX. */
+:root {
+  --swatch-graphite-1: #1a1d20;
+  --swatch-graphite-2: #313539;
+  --swatch-porcelain-1: #f8fafd;
+  --swatch-porcelain-2: #e9edf2;
+  --swatch-paper-1: #fcfaf7;
+  --swatch-paper-2: #e8e4df;
+  --swatch-accent-castalia-light: #2c4bb5;
+  --swatch-accent-gold-light: #6c4c00;
+  --swatch-accent-python-light: #006340;
+  --swatch-accent-laurel-light: #7c2e75;
+  --swatch-accent-coral-light: #902a18;
+  --swatch-accent-castalia-dark: #9db5f8;
+  --swatch-accent-gold-dark: #f4ca84;
+  --swatch-accent-python-dark: #94e6bc;
+  --swatch-accent-laurel-dark: #f8b9ef;
+  --swatch-accent-coral-dark: #f0a08f;
+}
+.swatch[data-swatch='graphite'] {
+  background: linear-gradient(135deg, var(--swatch-graphite-1) 50%, var(--swatch-graphite-2) 50%);
+}
+.swatch[data-swatch='porcelain'] {
+  background: linear-gradient(135deg, var(--swatch-porcelain-1) 50%, var(--swatch-porcelain-2) 50%);
+}
+.swatch[data-swatch='paper'] {
+  background: linear-gradient(135deg, var(--swatch-paper-1) 50%, var(--swatch-paper-2) 50%);
+}
+.swatch--round[data-accent-swatch='castalia'][data-dark='0'] {
+  background: var(--swatch-accent-castalia-light);
+}
+.swatch--round[data-accent-swatch='gold'][data-dark='0'] {
+  background: var(--swatch-accent-gold-light);
+}
+.swatch--round[data-accent-swatch='python'][data-dark='0'] {
+  background: var(--swatch-accent-python-light);
+}
+.swatch--round[data-accent-swatch='laurel'][data-dark='0'] {
+  background: var(--swatch-accent-laurel-light);
+}
+.swatch--round[data-accent-swatch='coral'][data-dark='0'] {
+  background: var(--swatch-accent-coral-light);
+}
+.swatch--round[data-accent-swatch='castalia'][data-dark='1'] {
+  background: var(--swatch-accent-castalia-dark);
+}
+.swatch--round[data-accent-swatch='gold'][data-dark='1'] {
+  background: var(--swatch-accent-gold-dark);
+}
+.swatch--round[data-accent-swatch='python'][data-dark='1'] {
+  background: var(--swatch-accent-python-dark);
+}
+.swatch--round[data-accent-swatch='laurel'][data-dark='1'] {
+  background: var(--swatch-accent-laurel-dark);
+}
+.swatch--round[data-accent-swatch='coral'][data-dark='1'] {
+  background: var(--swatch-accent-coral-dark);
+}
+.wtable__head--fx > :nth-child(n + 2),
+.wtable__row--fx > :nth-child(n + 2),
+.wtable__head--fxday > :nth-child(2),
+.wtable__row--fxday > :nth-child(2),
+.wtable__head--carbon > :nth-child(2),
+.wtable__row--carbon > :nth-child(2),
+.wtable__head--carbon > :nth-child(3),
+.wtable__row--carbon > :nth-child(3),
+.wtable__head--subgraphs > :nth-child(3),
+.wtable__row--subgraphs > :nth-child(3) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  padding-left: 24px;
 }

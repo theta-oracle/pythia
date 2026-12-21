@@ -143,7 +143,7 @@ export function HomeScreen() {
               const ago = formatTimeAgo(source.lastRunAt)
               const until = formatDataUntil(source.dataUntil)
               // «Обновлён» — только когда последний запуск собрался без ошибок.
-              const lead = source.status === 'OK' ? 'обновлён' : 'последний запуск'
+              const lead = source.status === 'OK' ? 'собран' : 'последний сбор'
               const freshness = [ago && `${lead} ${ago}`, until && `данные до ${until}`]
                 .filter((part): part is string => part != null)
                 .join(' · ')
