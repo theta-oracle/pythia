@@ -125,10 +125,11 @@ describe('производные сравнения: живой ответ', () 
     expect(sum.answer?.value).toMatch(/^\d/)
   })
 
-  it('обычное сравнение доли ВИЭ отвечает, а не отказывает', async () => {
-    const asking = await resolveAsk('сравни долю ВИЭ в Польше и Германии')
+  it('обычное сравнение температуры отвечает списком, а не отказывает', async () => {
+    const asking = await resolveAsk('сравни температуру в Минске и Варшаве сейчас')
     expect(asking.outcome).toBe('ANSWER')
-    expect(asking.answer?.unit).toBe('%')
+    expect(asking.frame).toMatchObject({ mode: 'COMPARE', aggregate: 'LAST' })
+    expect(asking.answer?.unit).toBe('°C')
     expect(asking.answer?.items?.length).toBe(2)
   })
 })
