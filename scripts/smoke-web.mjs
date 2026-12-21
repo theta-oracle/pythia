@@ -75,6 +75,7 @@ const SCREENS = [
   { hash: '#about/sources' },
   { hash: '#about/honesty' },
   { hash: '#about/limits' },
+  { hash: '#api' },
 ]
 
 /** Вопрос на «Спросить»: от двух символов (MIN_QUESTION_LENGTH), есть в подсказках экрана. */
@@ -96,7 +97,7 @@ const STATE_SELECTOR = '.state--error, .oracle-empty'
 
 /** Содержимое экрана: строки списков, карточки, секции ответа, строки таблиц, трейсы. */
 const CONTENT_SELECTOR =
-  '.rows li, .cards .card, .ask__panel, .wtable__row, .runs-row, .traces li, .bi-widget, .bi-pulse__card, .welcome .chip, .quality-cards .card, .about__text, .about-table tbody tr, .about__fact, .about__list li'
+  '.rows li, .cards .card, .ask__panel, .wtable__row, .runs-row, .traces li, .bi-widget, .bi-pulse__card, .welcome .chip, .quality-cards .card, .about__text, .about-table tbody tr, .about__fact, .about__list li, .api__block'
 
 /** Где искать Playwright на этой машине: явная переменная, затем каталог из PYTHIA_PLAYWRIGHT_DIR. */
 function resolvePlaywright() {
@@ -269,6 +270,15 @@ async function checkScreen(context, screen, viewport) {
     // До вопроса на «Спросить» пусто — это норма, содержимое не ждём.
     const first = await inspect(page, screen.ask ? false : true)
     failures.push(...problems(first, consoleErrors, graphqlErrors))
+
+    if (screen.hash === '#api') {
+      const text = await page.locator('.api').innerText()
+      for (const required of ['oracleAsk', 'oracle:mcp', 'bi:mcp', 'oracle_health', 'bi_query']) {
+        if (!text.includes(required)) {
+          failures.push(`витрина API: нет «${required}»`)
+        }
+      }
+    }
 
     // «Качество ответов» должно показать все четыре метрики, а не заглушку.
     if (screen.hash === '#welcome' || screen.hash === '#about/honesty') {

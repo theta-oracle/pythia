@@ -143,9 +143,65 @@ async function startGateway(): Promise<void> {
     }),
   )
 
+  const apiManifest = {
+    name: 'Pythia',
+    description: 'Оракул над открытыми данными: GraphQL API и MCP-серверы для агентов.',
+    graphql: {
+      endpoint: '/graphql',
+      method: 'POST',
+      contentType: 'application/json',
+      queries: [
+        'oracleAsk',
+        'oracleAnswer',
+        'oracleCatalog',
+        'oracleHealth',
+        'oracleChecks',
+        'biCatalog',
+        'biAsk',
+        'biQuery',
+        'biPulse',
+        'biDashboards',
+        'biDashboard',
+        'biScenarios',
+      ],
+      mutations: ['oracleFeedback'],
+    },
+    rest: [
+      { method: 'GET', path: '/health', purpose: 'здоровье шлюза и подграф' },
+      { method: 'GET', path: '/monitoring', purpose: 'сводка мониторинга, трейсы и кэш' },
+      { method: 'GET', path: '/metrics', purpose: 'метрики Prometheus' },
+      { method: 'GET', path: '/api', purpose: 'этот манифест' },
+      { method: 'GET', path: '/share?q=…&frame=…', purpose: 'публичная ссылка и OG-страница' },
+      { method: 'GET', path: '/og/answer.svg?q=…&frame=…', purpose: 'OG-карточка ответа' },
+    ],
+    mcp: [
+      {
+        name: 'pythia-oracle',
+        command: 'pnpm --silent oracle:mcp',
+        transport: 'stdio',
+        tools: ['oracle_catalog', 'oracle_ask', 'oracle_answer', 'oracle_health'],
+      },
+      {
+        name: 'pythia-bi',
+        command: 'pnpm --silent bi:mcp',
+        transport: 'stdio',
+        tools: ['bi_catalog', 'bi_ask', 'bi_query', 'bi_pulse'],
+      },
+    ],
+    docs: {
+      api: 'docs/API.md',
+      oracle: 'docs/ORACLE.md',
+      bi: 'docs/BI.md',
+    },
+  }
+
   app.get('/metrics', metricsEndpoint)
   app.get('/monitoring', monitoringEndpoint)
   app.get('/health', gatewayHealthEndpoint)
+  app.get('/api', (_req, res) => {
+    res.setHeader('Cache-Control', 'public, max-age=60')
+    res.json(apiManifest)
+  })
 
   await listenAsync(app, PORT, `[gateway] Pythia gateway ready at http://localhost:${PORT}/graphql`)
 }

@@ -250,6 +250,9 @@ export function WelcomeScreen() {
         <a className="btn btn--primary welcome__submit" href="#ask">
           Спросить оракула
         </a>
+        <p className="welcome__text">
+          Для приложений и агентов — GraphQL API и MCP-серверы. <a href="#api">API и MCP →</a>
+        </p>
       </section>
     </div>
   )

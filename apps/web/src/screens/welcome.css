@@ -137,6 +137,11 @@
   text-align: center;
 }
 
+.welcome__text a {
+  color: var(--acc);
+  text-underline-offset: 3px;
+}
+
 .welcome__cta .welcome__text {
   margin: 6px auto 14px;
 }

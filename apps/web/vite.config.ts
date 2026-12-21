@@ -16,6 +16,10 @@ const proxy = {
     target: gateway,
     changeOrigin: true,
   },
+  '/api': {
+    target: gateway,
+    changeOrigin: true,
+  },
   '/share': {
     target: 'http://localhost:4001',
     changeOrigin: true,

@@ -7,7 +7,8 @@ import type { ComponentType } from 'react'
  * экрана появляются сами.
  */
 
-export type PrimaryId = 'home' | 'ask' | 'sources' | 'monitor' | 'analytics' | 'welcome' | 'about'
+export type PrimaryId =
+  'home' | 'ask' | 'sources' | 'monitor' | 'analytics' | 'welcome' | 'about' | 'api'
 
 /** Тема страницы доверия (#about/<тема>). */
 export type AboutTopic = 'sources' | 'honesty' | 'limits'
@@ -236,7 +237,13 @@ export function parseHash(hash: string): WebRoute {
   if (legacy) {
     return { primary: 'sources', source: legacy.id, params }
   }
-  if (path === 'ask' || path === 'monitor' || path === 'analytics' || path === 'welcome') {
+  if (
+    path === 'ask' ||
+    path === 'monitor' ||
+    path === 'analytics' ||
+    path === 'welcome' ||
+    path === 'api'
+  ) {
     return { primary: path, source: null, params }
   }
   if (path === 'about' || path.startsWith('about/')) {

@@ -24,12 +24,14 @@ const loadMonitor = () => import('./screens/MonitorScreen')
 const loadAnalytics = () => import('./screens/AnalyticsScreen')
 const loadWelcome = () => import('./screens/WelcomeScreen')
 const loadAbout = () => import('./screens/AboutScreen')
+const loadApi = () => import('./screens/ApiScreen')
 
 const AskScreen = lazy(async () => ({ default: (await loadAsk()).AskScreen }))
 const MonitorScreen = lazy(async () => ({ default: (await loadMonitor()).MonitorScreen }))
 const AnalyticsScreen = lazy(async () => ({ default: (await loadAnalytics()).AnalyticsScreen }))
 const WelcomeScreen = lazy(async () => ({ default: (await loadWelcome()).WelcomeScreen }))
 const AboutScreen = lazy(async () => ({ default: (await loadAbout()).AboutScreen }))
+const ApiScreen = lazy(async () => ({ default: (await loadApi()).ApiScreen }))
 
 const SOURCE_SCREENS = Object.fromEntries(
   SOURCES.map((entry) => [entry.id, lazy(entry.load)]),
@@ -57,6 +59,7 @@ export function App() {
       void loadAnalytics()
       void loadWelcome()
       void loadAbout()
+      void loadApi()
       for (const entry of SOURCES) {
         void entry.load()
       }
@@ -152,6 +155,7 @@ export function App() {
             {route.primary === 'monitor' && <MonitorScreen />}
             {route.primary === 'welcome' && <WelcomeScreen />}
             {route.primary === 'about' && <AboutScreen topic={route.topic} />}
+            {route.primary === 'api' && <ApiScreen />}
           </Suspense>
         </ScreenBoundary>
       </main>
@@ -172,6 +176,7 @@ export function App() {
             <a href="#about/sources">Источники и лицензии</a>
             <a href="#about/honesty">Как считается честность</a>
             <a href="#about/limits">Что не умею</a>
+            <a href="#api">API и MCP</a>
           </nav>
         </div>
       </footer>

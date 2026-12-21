@@ -1390,6 +1390,35 @@ async function runBiSmoke() {
 }
 
 const coreBase = (process.env.PYTHIA_CORE_URL ?? 'http://localhost:4001').replace(/\/+$/, '')
+const gatewayBase = (process.env.PYTHIA_GATEWAY_URL ?? 'http://localhost:4000').replace(/\/+$/, '')
+
+/** Проверка публичной витрины API: манифест /api перечисляет GraphQL, REST и MCP. */
+async function runApiManifestSmoke() {
+  const response = await fetch(`${gatewayBase}/api`, { signal: AbortSignal.timeout(10_000) })
+  const manifest = await response.json()
+  const tools = (manifest.mcp ?? []).flatMap((server) => server.tools ?? [])
+  const paths = (manifest.rest ?? []).map((entry) => entry.path ?? '')
+  const queries = manifest.graphql?.queries ?? []
+  const mutations = manifest.graphql?.mutations ?? []
+  if (
+    !response.ok ||
+    manifest.graphql?.endpoint !== '/graphql' ||
+    !queries.includes('oracleAsk') ||
+    !queries.includes('biAsk') ||
+    !mutations.includes('oracleFeedback') ||
+    !paths.includes('/api') ||
+    !paths.includes('/health') ||
+    tools.length < 8 ||
+    !tools.includes('oracle_answer') ||
+    !tools.includes('bi_query')
+  ) {
+    console.error(`API SMOKE FAILED: GET /api вернул ${response.status} или неполный манифест`)
+    process.exit(1)
+  }
+  console.log(
+    `api smoke: GET /api 200 · GraphQL ${queries.length}+${mutations.length} операций · REST ${paths.length} · MCP ${(manifest.mcp ?? []).length} сервера / ${tools.length} инструментов`,
+  )
+}
 
 /**
  * Проверка публичных маршрутов ответа core: страница /share с OG-метатегами
@@ -1486,3 +1515,4 @@ async function runShareSmoke() {
 await runOracleCrossCheck()
 await runBiSmoke()
 await runShareSmoke()
+await runApiManifestSmoke()

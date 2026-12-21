@@ -38,6 +38,7 @@ describe('parseHash', () => {
     expect(parseHash('#about/honesty')).toMatchObject({ primary: 'about', topic: 'honesty' })
     expect(parseHash('#about/limits')).toMatchObject({ primary: 'about', topic: 'limits' })
     expect(parseHash('#about/неизвестно')).toMatchObject({ primary: 'about', topic: 'sources' })
+    expect(parseHash('#api')).toMatchObject({ primary: 'api', source: null })
   })
 })
 
@@ -54,6 +55,7 @@ describe('routeToHash', () => {
     expect(routeToHash(parseHash('#monitor'))).toBe('#monitor')
     expect(routeToHash(parseHash('#welcome'))).toBe('#welcome')
     expect(routeToHash(parseHash('#about/honesty'))).toBe('#about/honesty')
+    expect(routeToHash(parseHash('#api'))).toBe('#api')
     expect(routeToHash(parseHash('#stories'))).toBe('#source/hn')
   })
 
