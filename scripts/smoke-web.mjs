@@ -293,6 +293,50 @@ async function checkScreen(context, screen, viewport) {
       }
     }
 
+    // Готовые сценарии BI: в галерее 5–10 дашбордов, предпросмотр отвечает без ошибок.
+    if (screen.hash === '#analytics') {
+      const gallery = await page.evaluate(() => {
+        const cards = [...document.querySelectorAll('.bi-scenarios .bi-scenario')]
+        return {
+          count: cards.length,
+          previewButtons: document.querySelectorAll(
+            '.bi-scenarios .bi-scenario .bi-scenario__actions button',
+          ).length,
+        }
+      })
+      if (gallery.count < 5 || gallery.count > 10) {
+        failures.push(`готовых сценариев BI: ${gallery.count}, ожидалось от 5 до 10`)
+      } else {
+        const previewButton = page.locator('.bi-scenarios .bi-scenario button').first()
+        if (gallery.previewButtons > 0) {
+          await previewButton.click()
+          await page.waitForSelector('.bi-scenario-preview .bi-widget', {
+            state: 'visible',
+            timeout: 30000,
+          })
+          await page.waitForFunction(
+            () => !document.querySelector('.bi-scenario-preview .spinner'),
+            undefined,
+            { timeout: 30000 },
+          )
+          const preview = await page.evaluate(() => ({
+            widgets: document.querySelectorAll('.bi-scenario-preview .bi-widget').length,
+            problems: document.querySelectorAll(
+              '.bi-scenario-preview .state--error, .bi-scenario-preview .bi-widget__unknown',
+            ).length,
+          }))
+          if (preview.widgets < 2) {
+            failures.push(`предпросмотр сценария BI: виджетов ${preview.widgets}`)
+          }
+          if (preview.problems > 0) {
+            failures.push(
+              `предпросмотр сценария BI: ошибок или пустых виджетов ${preview.problems}`,
+            )
+          }
+        }
+      }
+    }
+
     if (screen.ask) {
       const seen = { console: consoleErrors.length, graphql: graphqlErrors.length }
       await askAndAwait(page)

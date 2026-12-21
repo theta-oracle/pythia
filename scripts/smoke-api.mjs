@@ -1221,6 +1221,30 @@ const biSmokeQuery = `
         }
       }
     }
+    biScenarios {
+      id
+      title
+      scope
+      category
+      widgetCount
+      filters {
+        dimension
+        values
+      }
+      widgets {
+        id
+        title
+        kind
+        size
+        query {
+          metric
+          groupBy
+          limit
+          action
+          order
+        }
+      }
+    }
     biDrill(
       input: {
         metric: "sales.revenue"
@@ -1316,6 +1340,31 @@ async function runBiSmoke() {
     process.exit(1)
   }
 
+  const scenarios = Array.isArray(data.biScenarios) ? data.biScenarios : []
+  const capitals = scenarios.find((scenario) => scenario?.id === 'sales-capitals')
+  if (
+    scenarios.length < 5 ||
+    scenarios.length > 10 ||
+    scenarios.some(
+      (scenario) =>
+        typeof scenario?.id !== 'string' ||
+        typeof scenario?.category !== 'string' ||
+        !Array.isArray(scenario.widgets) ||
+        scenario.widgets.length !== scenario.widgetCount ||
+        scenario.widgets.some(
+          (widget) =>
+            typeof widget?.title !== 'string' || typeof widget?.query?.metric !== 'string',
+        ),
+    ) ||
+    capitals == null ||
+    !Array.isArray(capitals.filters) ||
+    capitals.filters.length !== 1 ||
+    capitals.filters[0]?.dimension !== 'region'
+  ) {
+    console.error('BI SMOKE FAILED: готовые сценарии BI отсутствуют или без рамок/фильтров')
+    process.exit(1)
+  }
+
   const drill = data.biDrill
   const drillSql = drill?.provenance?.sql ?? ''
   const drillParams = drill?.provenance?.params ?? []
@@ -1336,7 +1385,7 @@ async function runBiSmoke() {
   }
 
   console.log(
-    `bi smoke: метрик=${catalog.metrics.length}, измерений=${catalog.dimensions.length}, ответ=${ask.answer.value}, пульс=${pulse.length}, дашбордов=${dashboards.length}, drill=${drill.rows.length}/${drill.total}, sql=${sql}`,
+    `bi smoke: метрик=${catalog.metrics.length}, измерений=${catalog.dimensions.length}, ответ=${ask.answer.value}, пульс=${pulse.length}, дашбордов=${dashboards.length}, сценариев=${scenarios.length}, drill=${drill.rows.length}/${drill.total}, sql=${sql}`,
   )
 }
 

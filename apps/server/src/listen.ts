@@ -21,5 +21,9 @@ export function listenAsync(app: Express, port: number, readyLog: string): Promi
     server.on('error', (error: Error) => {
       reject(error)
     })
+    // Дольше клиентского пула fetch (undici): иначе сервер закрывает idle-сокет
+    // ровно во время следующего запроса шлюза и возвращает ECONNRESET.
+    server.keepAliveTimeout = 65_000
+    server.headersTimeout = 66_000
   })
 }

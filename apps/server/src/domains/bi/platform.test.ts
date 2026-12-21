@@ -163,6 +163,7 @@ describe('платформа BI: схема и безопасность B0–B2'
       'biDrill',
       'biPulse',
       'biQuery',
+      'biScenarios',
       'biSql',
       'biUsers',
       'biWorkspaces',
@@ -175,6 +176,7 @@ describe('платформа BI: схема и безопасность B0–B2'
     expect(Object.keys(mutation?.getFields() ?? {}).sort()).toEqual([
       'biCreateAlertRule',
       'biCreateDashboard',
+      'biCreateDashboardFromScenario',
       'biCreateUser',
       'biCreateWorkspace',
       'biDeleteAlertRule',

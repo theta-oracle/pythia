@@ -161,6 +161,11 @@ select.bi-input {
   flex: 0 1 200px;
 }
 
+/* Длинное название выбранного дашборда читается целиком, а не обрезается в select. */
+.bi-dashbar > .bi-control:first-child {
+  flex: 0 1 260px;
+}
+
 .bi-dashbar__actions {
   margin-left: auto;
 }
@@ -414,6 +419,110 @@ select.bi-input {
   padding: 8px 2px;
   color: var(--muted);
   font-size: 12.5px;
+}
+
+/* ---------- Готовые сценарии BI ---------- */
+
+.bi-scenarios {
+  margin-bottom: 14px;
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  background: var(--tile);
+  box-shadow: var(--lift);
+}
+
+.bi-scenarios__loading {
+  margin: 0 0 10px;
+}
+
+.bi-scenarios__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 10px;
+  padding: 0 14px 14px;
+}
+
+.bi-scenario {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  background: var(--tile);
+  box-shadow: var(--lift);
+}
+
+.bi-scenario.is-active {
+  border-color: color-mix(in srgb, var(--acc) 45%, var(--hair));
+  box-shadow:
+    inset 3px 0 0 var(--acc),
+    var(--lift);
+}
+
+.bi-scenario__head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bi-scenario__category {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.bi-scenario__title {
+  margin: 0;
+  color: var(--text-max);
+  font-size: 14.5px;
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.bi-scenario__desc {
+  flex: 1;
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 12.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.bi-scenario__meta {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bi-scenario__actions {
+  margin-top: 2px;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.bi-scenarios__error {
+  margin: 0 14px 10px;
+}
+
+.bi-scenario-preview {
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--hair);
+  border-radius: 0 0 14px 14px;
+  background: var(--well);
+}
+
+.bi-scenario-preview .bi-dash-view {
+  margin-top: 0;
+}
+
+.bi-scenario-preview .bi-dash-view__meta {
+  flex: 1;
 }
 
 /* ---------- Каталог метрик и алерты ---------- */
@@ -1625,6 +1734,7 @@ button.bi-pie__row:hover {
   }
 
   .bi-dashbar > .bi-control,
+  .bi-dashbar > .bi-control:first-child,
   .bi-filterform .bi-control,
   .bi-sqlbar .bi-control {
     flex-basis: 100%;

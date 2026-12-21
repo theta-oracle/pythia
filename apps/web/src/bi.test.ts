@@ -29,6 +29,7 @@ import {
   dimensionValueLabel,
   drillCellLabel,
   draftFromDashboard,
+  draftFromScenario,
   draftSignature,
   drillRowsNote,
   effectiveRole,
@@ -53,6 +54,7 @@ import {
   roleLabel,
   rowsToObjects,
   sanitizeFileNamePart,
+  scenarioScopeLabel,
   sqlRowsNote,
   upsertFilter,
   widgetKindLabel,
@@ -67,6 +69,7 @@ import type {
   BiDimensionInfo,
   BiMetricInfo,
   BiQuerySpec,
+  BiScenario,
   BiWidget,
 } from './graphql/bi'
 
@@ -659,6 +662,32 @@ describe('черновик дашборда', () => {
       filters: [],
       widgets: [],
     })
+  })
+
+  it('сценарий → черновик предпросмотра: без id, фильтры и виджеты копируются', () => {
+    const scenario: BiScenario = {
+      id: 'sales-overview',
+      title: 'Обзор продаж',
+      description: 'Выручка и заказы',
+      scope: 'INDUSTRY',
+      category: 'Продажи',
+      filters: [{ dimension: 'region', values: ['moscow', 'spb'] }],
+      widgets: [{ ...savedWidget, id: 'sales-overview-w1' }],
+      widgetCount: 1,
+    }
+    const draft = draftFromScenario(scenario)
+    expect(draft).toMatchObject({
+      id: null,
+      title: 'Обзор продаж',
+      description: 'Выручка и заказы',
+      filters: [{ dimension: 'region', values: ['moscow', 'spb'] }],
+    })
+    expect(draft.widgets).toEqual(scenario.widgets)
+    expect(draft.widgets[0]).not.toBe(scenario.widgets[0])
+    expect(scenarioScopeLabel('INDUSTRY')).toBe('Отрасль')
+    expect(scenarioScopeLabel('COUNTRY')).toBe('Страна')
+    expect(scenarioScopeLabel('REGION')).toBe('Регион')
+    expect(scenarioScopeLabel('неизвестно')).toBe('Сценарий')
   })
 })
 

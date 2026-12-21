@@ -27,6 +27,8 @@ import type {
   BiQueryInput,
   BiQuerySpec,
   BiRole,
+  BiScenario,
+  BiScenarioScope,
   BiSqlResult,
   BiWidget,
   BiWidgetInput,
@@ -776,27 +778,52 @@ export function emptyDraft(title = 'Новый дашборд'): DashboardDraft 
   return { id: null, title, description: '', filters: [], widgets: [] }
 }
 
+function cloneWidget(widget: BiWidget): BiWidget {
+  return {
+    id: widget.id,
+    title: widget.title,
+    kind: widget.kind,
+    size: widget.size,
+    query: {
+      metric: widget.query.metric,
+      period: { ...widget.query.period },
+      filters: widget.query.filters.map(cloneFilter),
+      groupBy: widget.query.groupBy,
+      limit: widget.query.limit,
+      action: widget.query.action,
+      order: widget.query.order,
+    },
+  }
+}
+
 export function draftFromDashboard(dashboard: BiDashboard): DashboardDraft {
   return {
     id: dashboard.id,
     title: dashboard.title,
     description: dashboard.description ?? '',
     filters: dashboard.filters.map(cloneFilter),
-    widgets: dashboard.widgets.map((widget) => ({
-      id: widget.id,
-      title: widget.title,
-      kind: widget.kind,
-      size: widget.size,
-      query: {
-        metric: widget.query.metric,
-        period: { ...widget.query.period },
-        filters: widget.query.filters.map(cloneFilter),
-        groupBy: widget.query.groupBy,
-        limit: widget.query.limit,
-        action: widget.query.action,
-        order: widget.query.order,
-      },
-    })),
+    widgets: dashboard.widgets.map(cloneWidget),
+  }
+}
+
+export const SCENARIO_SCOPE_LABELS: Record<BiScenarioScope, string> = {
+  INDUSTRY: 'Отрасль',
+  COUNTRY: 'Страна',
+  REGION: 'Регион',
+}
+
+export function scenarioScopeLabel(scope: string): string {
+  return SCENARIO_SCOPE_LABELS[scope as BiScenarioScope] ?? 'Сценарий'
+}
+
+/** Готовый сценарий → черновик для предпросмотра без сохранения в рабочем пространстве. */
+export function draftFromScenario(scenario: BiScenario): DashboardDraft {
+  return {
+    id: null,
+    title: scenario.title,
+    description: scenario.description,
+    filters: scenario.filters.map(cloneFilter),
+    widgets: scenario.widgets.map(cloneWidget),
   }
 }
 

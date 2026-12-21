@@ -9,6 +9,7 @@ import {
   buildDrillInput,
   dashboardToInput,
   draftFromDashboard,
+  draftFromScenario,
   emptyDraft,
   filterChipLabel,
   filterKey,
@@ -20,6 +21,7 @@ import {
   metricOptionLabel,
   periodForOption,
   removeFilter,
+  scenarioScopeLabel,
   upsertFilter,
   type DashboardDraft,
   type PeriodOption,
@@ -28,15 +30,18 @@ import { describeError } from '../../errors'
 import { csvBlob, exportFileName, saveBlob } from '../../export'
 import { formatDateTime } from '../../format'
 import {
+  BI_CREATE_DASHBOARD_FROM_SCENARIO_MUTATION,
   BI_CREATE_DASHBOARD_MUTATION,
   BI_DASHBOARDS_QUERY,
   BI_DELETE_DASHBOARD_MUTATION,
   BI_QUERY_QUERY,
+  BI_SCENARIOS_QUERY,
   BI_UPDATE_DASHBOARD_MUTATION,
   type BiAction,
   type BiCatalog,
   type BiDashboard,
   type BiDimensionInfo,
+  type BiScenario,
   type BiWidget,
   type BiWidgetKind,
   type BiWidgetSize,
@@ -103,15 +108,21 @@ export function DashboardSection({
   canEdit,
 }: DashboardSectionProps) {
   const dashboardsQuery = useQuery(BI_DASHBOARDS_QUERY)
+  const scenariosQuery = useQuery(BI_SCENARIOS_QUERY)
   const client = useApolloClient()
   const [createDashboard] = useMutation(BI_CREATE_DASHBOARD_MUTATION)
+  const [createFromScenario] = useMutation(BI_CREATE_DASHBOARD_FROM_SCENARIO_MUTATION)
   const [updateDashboard] = useMutation(BI_UPDATE_DASHBOARD_MUTATION)
   const [deleteDashboard] = useMutation(BI_DELETE_DASHBOARD_MUTATION)
 
   const dashboards = dashboardsQuery.data?.biDashboards ?? []
+  const scenarios = scenariosQuery.data?.biScenarios ?? []
   const [draft, setDraft] = useState<DashboardDraft | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [busy, setBusy] = useState<'save' | 'delete' | null>(null)
+  const [scenarioBusy, setScenarioBusy] = useState<string | null>(null)
+  const [scenarioError, setScenarioError] = useState<string | null>(null)
+  const [previewScenarioId, setPreviewScenarioId] = useState<string | null>(null)
   const [periodOption, setPeriodOption] = useState<PeriodOption>('default')
   const [compare, setCompare] = useState(false)
   const [exporting, setExporting] = useState(false)
@@ -291,6 +302,72 @@ export function DashboardSection({
     setSaveError(null)
   }
 
+  const previewScenario = useMemo(
+    () => scenarios.find((entry) => entry.id === previewScenarioId) ?? null,
+    [scenarios, previewScenarioId],
+  )
+  const previewDraft = useMemo(
+    () => (previewScenario == null ? null : draftFromScenario(previewScenario)),
+    [previewScenario],
+  )
+
+  const createScenarioDashboard = async (scenario: BiScenario) => {
+    if (scenarioBusy != null || busy != null) {
+      return
+    }
+    if (
+      dirty &&
+      !window.confirm('Несохранённые изменения будут потеряны. Создать дашборд из сценария?')
+    ) {
+      return
+    }
+    setScenarioError(null)
+    setScenarioBusy(scenario.id)
+    try {
+      const response = await createFromScenario({ variables: { scenarioId: scenario.id } })
+      const created = response.data?.biCreateDashboardFromScenario ?? null
+      if (created == null) {
+        setScenarioError('Не удалось создать дашборд из сценария. Попробуйте ещё раз.')
+        return
+      }
+      await dashboardsQuery.refetch().catch(() => undefined)
+      setPreviewScenarioId(null)
+      setPeriodOption('default')
+      setCompare(false)
+      setSaveError(null)
+      setDraft(draftFromDashboard(created))
+      setEditing(false)
+    } catch (err) {
+      setScenarioError(
+        biErrorMessage(err, 'Не удалось создать дашборд из сценария. Попробуйте ещё раз.'),
+      )
+    } finally {
+      setScenarioBusy(null)
+    }
+  }
+
+  const openPreviewDrill = (widget: BiWidget, clickedLabel: string | null) => {
+    if (previewScenario == null || previewDraft == null || catalog == null) {
+      return
+    }
+    const metric = findMetric(catalog, widget.query.metric)
+    const dimension = findDimension(catalog, widget.query.groupBy)
+    const plan = buildDrillInput(widget.query, {
+      period: null,
+      globalFilters: previewDraft.filters,
+      metric,
+      dimension,
+      clickedLabel,
+    })
+    setDrill({
+      title: `${previewScenario.title} · ${widget.title}`,
+      metric: widget.query.metric,
+      input: plan.input,
+      narrowed: plan.narrowed,
+      clickedLabel,
+    })
+  }
+
   const exportCsv = async () => {
     if (draft == null || catalog == null) {
       return
@@ -439,6 +516,128 @@ export function DashboardSection({
         </h3>
         {dirty && <span className="bi-dirty">Несохранённые изменения</span>}
       </div>
+
+      {scenariosQuery.loading && scenariosQuery.data == null && (
+        <p className="bi-hint bi-scenarios__loading">Загружаю готовые сценарии…</p>
+      )}
+      {scenariosQuery.error != null && scenariosQuery.data == null && (
+        <div className="bi-errorbox">
+          <p
+            className="state state--error"
+            role="alert"
+            title={describeError(scenariosQuery.error).detail}
+          >
+            Готовые сценарии не загрузились: {describeError(scenariosQuery.error).title}
+          </p>
+          <button
+            type="button"
+            className="btn btn--ghost bi-btn-sm"
+            onClick={() => void scenariosQuery.refetch()}
+          >
+            Повторить
+          </button>
+        </div>
+      )}
+      {scenarios.length > 0 && (
+        <details className="bi-scenarios" open>
+          <summary className="bi-library__summary">
+            <span className="bi-library__title">Готовые сценарии</span>
+            <span className="bi-library__count">{scenarios.length}</span>
+          </summary>
+          <div className="bi-scenarios__list">
+            {scenarios.map((scenario) => {
+              const active = previewScenarioId === scenario.id
+              return (
+                <article key={scenario.id} className={`bi-scenario${active ? ' is-active' : ''}`}>
+                  <div className="bi-scenario__head">
+                    <span className="badge badge--info">{scenarioScopeLabel(scenario.scope)}</span>
+                    <span className="bi-scenario__category">{scenario.category}</span>
+                  </div>
+                  <h4 className="bi-scenario__title">{scenario.title}</h4>
+                  <p className="bi-scenario__desc">{scenario.description}</p>
+                  <span className="bi-scenario__meta">
+                    {widgetCountLabel(scenario.widgetCount)}
+                  </span>
+                  <div className="bi-actions bi-scenario__actions">
+                    <button
+                      type="button"
+                      className="btn btn--ghost bi-btn-sm"
+                      aria-expanded={active}
+                      onClick={() => setPreviewScenarioId(active ? null : scenario.id)}
+                    >
+                      {active ? 'Свернуть' : 'Посмотреть'}
+                    </button>
+                    {canEdit && (
+                      <button
+                        type="button"
+                        className="btn bi-btn-sm"
+                        disabled={scenarioBusy != null || busy != null}
+                        onClick={() => void createScenarioDashboard(scenario)}
+                      >
+                        {scenarioBusy === scenario.id ? 'Создаю…' : 'Создать дашборд'}
+                      </button>
+                    )}
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+          {scenarioError != null && (
+            <p className="bi-error bi-scenarios__error" role="alert">
+              {scenarioError}
+            </p>
+          )}
+          {previewScenario != null && previewDraft != null && catalog != null && (
+            <div
+              className="bi-scenario-preview"
+              aria-label={`Предпросмотр сценария «${previewScenario.title}»`}
+            >
+              <div className="bi-dash-view">
+                <h4 className="bi-dash-view__title">{previewScenario.title}</h4>
+                <span className="bi-dash-view__meta">
+                  предпросмотр · {widgetCountLabel(previewScenario.widgetCount)}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn--ghost bi-btn-sm"
+                  onClick={() => setPreviewScenarioId(null)}
+                >
+                  Закрыть
+                </button>
+              </div>
+              {previewDraft.filters.length > 0 && (
+                <div className="bi-filterbar">
+                  <span className="bi-filterbar__label">Фильтры сценария</span>
+                  <div className="bi-filterchips">
+                    {previewDraft.filters.map((filter) => (
+                      <span key={filterKey(filter)} className="bi-filterchip">
+                        {filterChipLabel(filter, catalog)}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <div className="bi-grid">
+                {previewDraft.widgets.map((widget) => (
+                  <WidgetCard
+                    key={widget.id}
+                    widget={widget}
+                    metric={findMetric(catalog, widget.query.metric)}
+                    catalog={catalog}
+                    periodOverride={null}
+                    globalFilters={previewDraft.filters}
+                    canEdit={false}
+                    compare={false}
+                    editing={false}
+                    onRemove={() => undefined}
+                    onDrill={(clickedLabel) => openPreviewDrill(widget, clickedLabel)}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+        </details>
+      )}
 
       {dashboardsQuery.loading && dashboardsQuery.data == null && (
         <OracleLoader text="Загружаю дашборды…" />

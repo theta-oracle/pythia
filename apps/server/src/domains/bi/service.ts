@@ -25,6 +25,11 @@ import { ensureDemoSalesDatabase, demoBiRegistry, DEMO_SALES_FILE } from './demo
 import { drillBiQuery } from './drill.js'
 import { answerBiFrame } from './engine.js'
 import { parseBiRegistryJson, validateBiDefinition } from './registry.js'
+import {
+  scenarioWidgetQuery,
+  scenariosForDefinition,
+  type BiScenarioDefinition,
+} from './scenarios.js'
 import { runAdhocSql } from './sql-sandbox.js'
 import { BiStore, BiStoreError } from './store.js'
 import { resolveBiPeriod } from './time.js'
@@ -1013,6 +1018,57 @@ export class BiService {
       }
     }
     return dashboards.map((record) => this.normalizeDashboard(record))
+  }
+
+  private scenarioAllowed(scenario: BiScenarioDefinition, actor: BiActor): boolean {
+    return scenario.widgets.every((widget) => {
+      const query = scenarioWidgetQuery(this.definition, scenario, widget)
+      return !('error' in this.prepareQuery(query, actor, this.nowMs()))
+    })
+  }
+
+  /**
+   * Готовые сценарии дашбордов для текущего реестра. Для роли сценарий
+   * доступен, только если каждый его виджет проходит политики RLS/CLS;
+   * без входа при включённом входе — только сценарии без скрытых колонок.
+   */
+  listScenarios(actor?: BiActor): BiScenarioDefinition[] {
+    const scenarios = scenariosForDefinition(this.definition)
+    if (actor != null) {
+      return scenarios.filter((scenario) => this.scenarioAllowed(scenario, actor))
+    }
+    if (!this.authRequired()) {
+      return scenarios
+    }
+    const samples = (['owner', 'analyst', 'viewer'] as const).map((role) => ({
+      ...LOCAL_OWNER,
+      id: `public-${role}`,
+      login: `public-${role}`,
+      role,
+    }))
+    return scenarios.filter((scenario) =>
+      samples.every((sample) => this.scenarioAllowed(scenario, sample)),
+    )
+  }
+
+  createDashboardFromScenario(actor: BiActor, scenarioId: string): BiDashboardDefinition {
+    this.requireRole(actor, ['owner', 'analyst'])
+    const scenario = scenariosForDefinition(this.definition).find((item) => item.id === scenarioId)
+    if (scenario == null) {
+      throw new BiDashboardError('сценарий не найден в текущем реестре')
+    }
+    if (!this.scenarioAllowed(scenario, actor)) {
+      throw new BiDashboardError('сценарий недоступен для вашей роли')
+    }
+    return this.createDashboard(actor, {
+      title: scenario.title,
+      description: scenario.description,
+      filters: scenario.filters.map((filter) => ({
+        dimension: filter.dimension,
+        values: [...filter.values],
+      })),
+      widgets: scenario.widgets,
+    })
   }
 
   getDashboard(id: string, actor: BiActor = LOCAL_OWNER): BiDashboardDefinition | null {

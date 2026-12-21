@@ -18,6 +18,8 @@ export const biTypeDefs = gql`
     biDashboards: [BiDashboard!]!
     "Дашборд по идентификатору (в пределах рабочего пространства)."
     biDashboard(id: ID!): BiDashboard
+    "Готовые сценарии дашбордов по отраслям и странам на текущем реестре показателей."
+    biScenarios: [BiScenario!]!
     "Детальные строки под рамкой — drill-down до исходных записей (read-only, лимит строк)."
     biDrill(input: BiQueryInput!, limit: Int = 50): BiDrillResult!
     "Журнал действий BI (владелец), от новых к старым."
@@ -47,6 +49,8 @@ export const biTypeDefs = gql`
     biUpdateDashboard(id: ID!, input: BiDashboardInput!): BiDashboard!
     "Удалить дашборд (владелец/аналитик)."
     biDeleteDashboard(id: ID!): Boolean!
+    "Создать дашборд из готового сценария (владелец/аналитик)."
+    biCreateDashboardFromScenario(scenarioId: ID!): BiDashboard!
     "Вход по логину и паролю; возвращает токен сессии."
     biLogin(login: String!, password: String!): BiLoginResult!
     "Выход: удалить текущую сессию."
@@ -397,6 +401,29 @@ export const biTypeDefs = gql`
     widgets: [BiWidget!]!
     createdAt: String!
     updatedAt: String!
+  }
+
+  "Область готового сценария BI: отрасль, страна или регион/группа стран."
+  enum BiScenarioScope {
+    "Отраслевой сценарий (продажи, финансы, клиенты, ассортимент)."
+    INDUSTRY
+    "Сценарий по странам и доходным группам."
+    COUNTRY
+    "Сценарий по региону или группе стран (столицы, Европа)."
+    REGION
+  }
+
+  "Готовый сценарий дашборда: семантические виджеты и глобальные фильтры без SQL."
+  type BiScenario {
+    id: ID!
+    title: String!
+    description: String!
+    scope: BiScenarioScope!
+    "Тема сценария: «Продажи», «Энергетика», «Европа»."
+    category: String!
+    filters: [BiAppliedFilter!]!
+    widgets: [BiWidget!]!
+    widgetCount: Int!
   }
 
   "Правило алерта по прогрессу к цели."

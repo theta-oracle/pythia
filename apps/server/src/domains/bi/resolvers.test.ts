@@ -285,6 +285,62 @@ describe('BI GraphQL: роли, дашборды и аудит', () => {
     })
     expect(errorCode(viewerAudit)).toBe('FORBIDDEN')
 
+    // Готовые сценарии: видны в GraphQL, создаются аналитиком, сценарий с фильтром — с ним.
+    const scenarios = rec(
+      dataOf(
+        await exec(
+          `{
+          biScenarios {
+            id title description scope category widgetCount
+            filters { dimension values }
+            widgets { id title kind size query { metric groupBy limit action order } }
+          }
+        }`,
+          undefined,
+          { biToken: viewerToken },
+        ),
+      ),
+    ).biScenarios as unknown[]
+    expect(scenarios).toHaveLength(6)
+    const capitals = arr(scenarios)
+      .map(rec)
+      .find((item) => item.id === 'sales-capitals')
+    expect(capitals).toMatchObject({
+      title: 'Москва и Санкт-Петербург',
+      scope: 'REGION',
+      category: 'Столицы',
+      widgetCount: 7,
+      filters: [{ dimension: 'region', values: ['moscow', 'spb'] }],
+    })
+    expect(arr(capitals?.widgets)).toHaveLength(7)
+    const viewerScenario = await exec(
+      `mutation { biCreateDashboardFromScenario(scenarioId: "sales-overview") { id } }`,
+      undefined,
+      { biToken: viewerToken },
+    )
+    expect(errorCode(viewerScenario)).toBe('FORBIDDEN')
+    const scenarioDashboard = rec(
+      rec(
+        dataOf(
+          await exec(
+            `mutation {
+              biCreateDashboardFromScenario(scenarioId: "sales-capitals") {
+                id title description filters { dimension values }
+                widgets { id title kind size query { metric groupBy action } }
+              }
+            }`,
+            undefined,
+            { biToken: analystToken },
+          ),
+        ),
+      ).biCreateDashboardFromScenario,
+    )
+    expect(scenarioDashboard).toMatchObject({
+      title: 'Москва и Санкт-Петербург',
+      filters: [{ dimension: 'region', values: ['moscow', 'spb'] }],
+    })
+    expect(arr(scenarioDashboard.widgets)).toHaveLength(7)
+
     // Аналитик обновляет и удаляет свой дашборд; неверный ввод — BAD_USER_INPUT.
     const updatedResult = await exec(
       `mutation ($id: ID!, $input: BiDashboardInput!) {

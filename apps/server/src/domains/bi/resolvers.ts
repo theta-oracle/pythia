@@ -9,6 +9,7 @@ import { GraphQLError } from 'graphql'
 
 import { BiAuthError, BiForbiddenError, getBiService, periodForGraphQL } from './service.js'
 import { BiDashboardError } from './dashboard.js'
+import type { BiScenarioDefinition } from './scenarios.js'
 import { BiStoreError } from './store.js'
 import type {
   BiActor,
@@ -369,6 +370,54 @@ function alertInputFromGraphQL(input: GqlAlertRuleInput): {
   }
 }
 
+function widgetForGraphQL(
+  widget: BiWidgetDefinition,
+  fallbackPeriod: BiPeriodInput,
+): {
+  id: string
+  title: string
+  kind: string
+  query: ReturnType<typeof querySpecForGraphQL>
+  size: string
+} {
+  const service = getBiService()
+  const metric = service.definition.metrics.find((item) => item.id === widget.query.metric)
+  return {
+    id: widget.id,
+    title: widget.title,
+    kind: widget.kind.toUpperCase(),
+    query: querySpecForGraphQL(widget, metric?.defaultPeriod ?? fallbackPeriod),
+    size: widget.size === 'full' ? 'FULL' : 'HALF',
+  }
+}
+
+function scenarioForGraphQL(scenario: BiScenarioDefinition): {
+  id: string
+  title: string
+  description: string
+  scope: string
+  category: string
+  filters: Array<{ dimension: string; values: string[] }>
+  widgets: Array<ReturnType<typeof widgetForGraphQL>>
+  widgetCount: number
+} {
+  const metrics = getBiService().definition.metrics
+  const fallbackPeriod: BiPeriodInput = metrics[0]?.defaultPeriod ?? { kind: 'year', year: 2024 }
+  return {
+    id: scenario.id,
+    title: scenario.title,
+    description: scenario.description,
+    scope: scenario.scope.toUpperCase(),
+    category: scenario.category,
+    filters: scenario.filters.map((filter) => ({
+      dimension: filter.dimension,
+      values: [...filter.values],
+    })),
+    widgets: scenario.widgets.map((widget) => widgetForGraphQL(widget, fallbackPeriod)),
+    widgetCount: scenario.widgets.length,
+  }
+}
+
 function dashboardForGraphQL(dashboard: BiDashboardDefinition): {
   id: string
   workspaceId: string
@@ -385,10 +434,8 @@ function dashboardForGraphQL(dashboard: BiDashboardDefinition): {
   createdAt: string
   updatedAt: string
 } {
-  const service = getBiService()
-  const metrics = service.definition.metrics
-  const firstMetric = metrics[0]
-  const fallbackPeriod: BiPeriodInput = firstMetric?.defaultPeriod ?? { kind: 'year', year: 2024 }
+  const metrics = getBiService().definition.metrics
+  const fallbackPeriod: BiPeriodInput = metrics[0]?.defaultPeriod ?? { kind: 'year', year: 2024 }
   return {
     id: dashboard.id,
     workspaceId: dashboard.workspaceId,
@@ -398,16 +445,7 @@ function dashboardForGraphQL(dashboard: BiDashboardDefinition): {
       dimension: filter.dimension,
       values: [...filter.values],
     })),
-    widgets: dashboard.widgets.map((widget) => {
-      const metric = metrics.find((item) => item.id === widget.query.metric)
-      return {
-        id: widget.id,
-        title: widget.title,
-        kind: widget.kind.toUpperCase(),
-        query: querySpecForGraphQL(widget, metric?.defaultPeriod ?? fallbackPeriod),
-        size: widget.size === 'full' ? 'FULL' : 'HALF',
-      }
-    }),
+    widgets: dashboard.widgets.map((widget) => widgetForGraphQL(widget, fallbackPeriod)),
     createdAt: dashboard.createdAt,
     updatedAt: dashboard.updatedAt,
   }
@@ -579,6 +617,13 @@ export const biResolvers = {
       const dashboard = getBiService().getDashboard(args.id, actorFromContext(context))
       return dashboard == null ? null : dashboardForGraphQL(dashboard)
     }),
+    biScenarios: guarded((_parent: unknown, _args: unknown, context?: BiResolverContext) => {
+      const service = getBiService()
+      const token = tokenFromContext(context)
+      return service
+        .listScenarios(token == null ? undefined : service.resolveActor(token))
+        .map(scenarioForGraphQL)
+    }),
     biDrill: guarded(
       (
         _parent: unknown,
@@ -681,6 +726,12 @@ export const biResolvers = {
     biDeleteDashboard: guarded(
       (_parent: unknown, args: { id: string }, context?: BiResolverContext) =>
         getBiService().deleteDashboard(actorFromContext(context), args.id),
+    ),
+    biCreateDashboardFromScenario: guarded(
+      (_parent: unknown, args: { scenarioId: string }, context?: BiResolverContext) =>
+        dashboardForGraphQL(
+          getBiService().createDashboardFromScenario(actorFromContext(context), args.scenarioId),
+        ),
     ),
     biLogin: guarded((_parent: unknown, args: { login: string; password: string }) => {
       const result = getBiService().login(args.login, args.password)

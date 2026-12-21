@@ -250,6 +250,19 @@ export interface BiDashboard {
   updatedAt: string
 }
 
+export type BiScenarioScope = 'INDUSTRY' | 'COUNTRY' | 'REGION'
+
+export interface BiScenario {
+  id: string
+  title: string
+  description: string
+  scope: BiScenarioScope
+  category: string
+  filters: BiAppliedFilter[]
+  widgets: BiWidget[]
+  widgetCount: number
+}
+
 // ---------- Детализация, SQL, аудит ----------
 
 export interface BiDrillColumn {
@@ -361,6 +374,32 @@ const USER_FIELDS = /* GraphQL */ `
   }
 `
 
+const WIDGET_FIELDS = /* GraphQL */ `
+  fragment BiWidgetFields on BiWidget {
+    id
+    title
+    kind
+    query {
+      metric
+      period {
+        kind
+        days
+        year
+        month
+      }
+      filters {
+        dimension
+        values
+      }
+      groupBy
+      limit
+      action
+      order
+    }
+    size
+  }
+`
+
 const DASHBOARD_FIELDS = /* GraphQL */ `
   fragment BiDashboardFields on BiDashboard {
     id
@@ -372,30 +411,28 @@ const DASHBOARD_FIELDS = /* GraphQL */ `
       values
     }
     widgets {
-      id
-      title
-      kind
-      query {
-        metric
-        period {
-          kind
-          days
-          year
-          month
-        }
-        filters {
-          dimension
-          values
-        }
-        groupBy
-        limit
-        action
-        order
-      }
-      size
+      ...BiWidgetFields
     }
     createdAt
     updatedAt
+  }
+`
+
+const SCENARIO_FIELDS = /* GraphQL */ `
+  fragment BiScenarioFields on BiScenario {
+    id
+    title
+    description
+    scope
+    category
+    filters {
+      dimension
+      values
+    }
+    widgets {
+      ...BiWidgetFields
+    }
+    widgetCount
   }
 `
 
@@ -734,6 +771,7 @@ export const BI_DELETE_ALERT_RULE_MUTATION: TypedDocumentNode<
 `
 
 export const BI_DASHBOARDS_QUERY: TypedDocumentNode<BiDashboardsData> = gql`
+  ${WIDGET_FIELDS}
   ${DASHBOARD_FIELDS}
   query BiDashboards {
     biDashboards {
@@ -751,10 +789,25 @@ export interface BiDashboardVariables {
 }
 
 export const BI_DASHBOARD_QUERY: TypedDocumentNode<BiDashboardData, BiDashboardVariables> = gql`
+  ${WIDGET_FIELDS}
   ${DASHBOARD_FIELDS}
   query BiDashboard($id: ID!) {
     biDashboard(id: $id) {
       ...BiDashboardFields
+    }
+  }
+`
+
+export interface BiScenariosData {
+  biScenarios: BiScenario[]
+}
+
+export const BI_SCENARIOS_QUERY: TypedDocumentNode<BiScenariosData> = gql`
+  ${WIDGET_FIELDS}
+  ${SCENARIO_FIELDS}
+  query BiScenarios {
+    biScenarios {
+      ...BiScenarioFields
     }
   }
 `
@@ -960,6 +1013,7 @@ export const BI_CREATE_DASHBOARD_MUTATION: TypedDocumentNode<
   BiCreateDashboardData,
   BiCreateDashboardVariables
 > = gql`
+  ${WIDGET_FIELDS}
   ${DASHBOARD_FIELDS}
   mutation BiCreateDashboard($input: BiDashboardInput!) {
     biCreateDashboard(input: $input) {
@@ -981,9 +1035,31 @@ export const BI_UPDATE_DASHBOARD_MUTATION: TypedDocumentNode<
   BiUpdateDashboardData,
   BiUpdateDashboardVariables
 > = gql`
+  ${WIDGET_FIELDS}
   ${DASHBOARD_FIELDS}
   mutation BiUpdateDashboard($id: ID!, $input: BiDashboardInput!) {
     biUpdateDashboard(id: $id, input: $input) {
+      ...BiDashboardFields
+    }
+  }
+`
+
+export interface BiCreateDashboardFromScenarioData {
+  biCreateDashboardFromScenario: BiDashboard
+}
+
+export interface BiCreateDashboardFromScenarioVariables {
+  scenarioId: string
+}
+
+export const BI_CREATE_DASHBOARD_FROM_SCENARIO_MUTATION: TypedDocumentNode<
+  BiCreateDashboardFromScenarioData,
+  BiCreateDashboardFromScenarioVariables
+> = gql`
+  ${WIDGET_FIELDS}
+  ${DASHBOARD_FIELDS}
+  mutation BiCreateDashboardFromScenario($scenarioId: ID!) {
+    biCreateDashboardFromScenario(scenarioId: $scenarioId) {
       ...BiDashboardFields
     }
   }
