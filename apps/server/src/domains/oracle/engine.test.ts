@@ -801,9 +801,11 @@ describe('полировка 1: заголовок записи первым в 
     expect(answer.status).toBe('answer')
     // главное значение — число, карточка на него рассчитана
     expect(answer.value).toMatch(/^[\d\s]+$/)
-    expect(answer.detail).toMatch(/^«.+» — [\d\s]+ просмотр\w* · Английская Википедия · за 7 дней/)
+    expect(answer.detail).toMatch(
+      /^«.+» — [\d\s]+ просмотр[а-яё]* · Английская Википедия · за 7 дней/,
+    )
     // слово величины названо один раз
-    expect(answer.detail.match(/просмотр\w*/g)).toHaveLength(1)
+    expect(answer.detail.match(/просмотр[а-яё]*/g)).toHaveLength(1)
   })
 
   it('живой ряд: два проекта — заголовок впереди, обе строки после него', async () => {
@@ -816,7 +818,7 @@ describe('полировка 1: заголовок записи первым в 
       direction: null,
     })
     expect(answer.status).toBe('answer')
-    expect(answer.detail).toMatch(/^«.+» — [\d\s]+ просмотр\w* · за 7 дней/)
+    expect(answer.detail).toMatch(/^«.+» — [\d\s]+ просмотр[а-яё]* · за 7 дней/)
     expect(answer.detail).toContain('Английская Википедия — ')
     expect(answer.detail).toContain('Русская Википедия — ')
   })
