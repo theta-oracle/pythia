@@ -1670,7 +1670,8 @@ export function decide(
     metric = { ...metric, choice: 'air.pm25' }
     familySwapped = true
   }
-
+  // «Загрязнение воздуха пылью» — крупная взвесь PM10 (blind-5 Q006):
+  // финальная фиксация после перестановок — см. конец decide.
   // Близнецы по источникам (шестой круг): инфляция Всемирного банка (годовая)
   // и Евростата (месячная). Псевдоним источника, месяц/квартал — Евростат,
   // год — Всемирный банк; спор — остаётся уточнением с двумя близнецами.
@@ -2707,7 +2708,16 @@ export function decide(
   const hasExplicitCompareWord = question.tokens.some((token) =>
     ['сравни', 'сравните', 'сравнить', 'сравнение', 'против'].includes(token.word),
   )
+  // «Чего больше — погодных записей или курсов валют» — сравнение объёмов
+  // хранилища (meta.records compare), а не курс валют.
+  const recordsCompareIntent =
+    question.tokens.some((token) => token.word.startsWith('запис')) &&
+    question.tokens.some((token) => token.word.startsWith('погодн')) &&
+    question.tokens.some((token) => token.word.startsWith('валют') || token.word.startsWith('курс'))
   const mode = (descriptor: NonNullable<ReturnType<typeof findMetric>>): AnswerMode => {
+    if (descriptor.id === 'meta.records' && recordsCompareIntent) {
+      return 'compare'
+    }
     // Запись-рекорд («самая популярная статья», «самое мощное землетрясение») —
     // значение-запись: названием статьи, местом и временем отвечает движок.
     // Но вопрос оси вида каноническим род-словом без названной сущности —
@@ -2853,6 +2863,9 @@ export function decide(
   const resolveAggregate = (
     descriptor: NonNullable<ReturnType<typeof findMetric>>,
   ): AggregateDecision => {
+    if (descriptor.id === 'meta.records' && recordsCompareIntent) {
+      return { choice: 'compare', confidence: WEIGHTS.aggregateExplicit, explicit: true }
+    }
     if (descriptor.id === 'meta.insights') {
       return { choice: 'count', confidence: WEIGHTS.aggregateExplicit, explicit: true }
     }
@@ -3292,12 +3305,12 @@ export function decide(
     // но вместе это вопрос об изменении (11 круг), а не среднее за период.
     // «Стало ли теплее / холоднее» — то же изменение температуры (микро-круг).
     const becameWord = question.tokens.some((token) =>
-      ['стало', 'стала', 'стали'].includes(token.word),
+      ['стал', 'стало', 'стала', 'стали'].includes(token.word),
     )
     const moreLessWord =
       question.tokens.some((token) => token.word === 'больше' || token.word === 'меньше') ||
       question.tokens.some((token) =>
-        ['теплее', 'холоднее', 'жарче', 'прохладнее'].includes(token.word),
+        ['теплее', 'холоднее', 'жарче', 'прохладнее', 'грязнее', 'чище'].includes(token.word),
       )
     if (
       becameWord &&
@@ -4034,6 +4047,36 @@ export function decide(
       confidence: Math.max(metric.confidence, CONFIDENCE.strongFloor),
     }
     winnerLevel = 1
+    familySwapped = true
+  }
+
+  // «Чего больше — погодных записей или курсов валют» — сравнение записей
+  // хранилища (meta.records), а не курс валют: посторонние слова «погодных /
+  // записей / валют» здесь части сравнения, не тема и не валюта.
+  if (recordsCompareIntent && findMetric('meta.records') != null) {
+    metric = {
+      ...metric,
+      choice: 'meta.records',
+      confidence: Math.max(metric.confidence, CONFIDENCE.strongFloor),
+    }
+    for (const key of Object.keys(groupedEntities) as Array<keyof typeof groupedEntities>) {
+      delete groupedEntities[key]
+    }
+    kindHints.length = 0
+    unexplainedContent = []
+    winnerLevel = 1
+    familySwapped = true
+  }
+
+  // «Загрязнение воздуха пылью» — крупная взвесь PM10, не PM2,5 (blind-5 Q006).
+  // Финальная фиксация: ранее необъяснённое «пылью» уводило в air.pm25.
+  if (
+    ['air.aqi', 'air.pm10', 'air.pm25'].includes(metric.choice) &&
+    question.tokens.some((token) => token.word.startsWith('загрязн')) &&
+    question.tokens.some((token) => token.word.startsWith('пыл')) &&
+    findMetric('air.pm10') != null
+  ) {
+    metric = { ...metric, choice: 'air.pm10' }
     familySwapped = true
   }
 

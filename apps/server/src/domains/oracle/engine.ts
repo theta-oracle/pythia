@@ -777,7 +777,9 @@ export function countDetailText(core: { v?: number; n?: number; grouped?: boolea
 /** Фраза места: «в Минске», «доллар США → евро», «по месту: Япония»; пусто — без места. */
 function placePart(descriptor: MetricDescriptor, entity: EntityValue): string {
   if (entity.value === '' && entity.label === '') {
-    return ''
+    return descriptor.entityKind === 'location' && descriptor.entityOptional === true
+      ? 'по всем городам'
+      : ''
   }
   switch (descriptor.entityKind) {
     case 'location': {
@@ -1242,6 +1244,7 @@ async function computeCore(
   range: Range,
   nowMs: number,
   job: EntityJob,
+  staleFallback = false,
 ): Promise<Core> {
   const grouped = isGroupedSeries(descriptor)
   const finish = (patch: Partial<Core> & { v?: number | null }, points: Point[]): Core => ({
@@ -1327,15 +1330,32 @@ async function computeCore(
       let points = allPoints
       let viaForecast = false
       if (looksForward(frame.period)) {
-        const nowIso = new Date(nowMs).toISOString()
-        points = allPoints.filter((point) => point.t >= nowIso)
-        if (points.length === 0 && descriptor.forecastMetricId != null) {
-          // у фактического показателя будущих интервалов нет — будущие часы
-          // живут в прогнозном ряду; в пояснении будет пометка «по прогнозу»
-          const forecastDescriptor = findMetric(descriptor.forecastMetricId)
-          if (forecastDescriptor != null) {
-            points = pointsFor(forecastDescriptor, range, job).filter((point) => point.t >= nowIso)
-            viaForecast = points.length > 0
+        if (staleFallback) {
+          // Окно уже сдвинуто к последним доступным данным: «на сегодня/завтра»
+          // отвечаем по последнему доступному окну, не отбрасывая его «вперёд».
+          if (descriptor.forecastMetricId != null) {
+            const forecastDescriptor = findMetric(descriptor.forecastMetricId)
+            if (forecastDescriptor != null) {
+              const forecastPoints = pointsFor(forecastDescriptor, range, job)
+              if (forecastPoints.length > 0) {
+                points = forecastPoints
+                viaForecast = true
+              }
+            }
+          }
+        } else {
+          const nowIso = new Date(nowMs).toISOString()
+          points = allPoints.filter((point) => point.t >= nowIso)
+          if (points.length === 0 && descriptor.forecastMetricId != null) {
+            // у фактического показателя будущих интервалов нет — будущие часы
+            // живут в прогнозном ряду; в пояснении будет пометка «по прогнозу»
+            const forecastDescriptor = findMetric(descriptor.forecastMetricId)
+            if (forecastDescriptor != null) {
+              points = pointsFor(forecastDescriptor, range, job).filter(
+                (point) => point.t >= nowIso,
+              )
+              viaForecast = points.length > 0
+            }
           }
         }
       }
@@ -1345,7 +1365,7 @@ async function computeCore(
       // (ров 3, калибровка).
       const best = extremeOf(points, descriptor.worse === 'lower' ? 'max' : 'min')
       if (best == null) {
-        if (looksForward(frame.period)) {
+        if (looksForward(frame.period) && !staleFallback) {
           return {
             ok: false,
             reason:
@@ -1978,6 +1998,78 @@ function latestCoarseRange(
   }
 }
 
+/**
+ * Допустимое отставание источника для относительных периодов («сегодня»,
+ * «вчера», «завтра», «за неделю»): источник отстаёт на несколько суток —
+ * это норма (лаг публикации), а не «данных нет». В этом окне отвечаем
+ * последними доступными сутками/окном и показываем границу в строке
+ * происхождения «данные до …», не выдавая отставание за тишину.
+ */
+const LAG_GRACE_DAYS = 14
+
+/** Последний доступный отрезок для относительного периода, ушедшего за конец
+ *  данных не больше чем на LAG_GRACE_DAYS. null — период не относительный,
+ *  далеко за данными или прогноз за горизонтом. */
+function lagFallbackRange(
+  descriptor: MetricDescriptor,
+  period: Frame['period'],
+  range: Range,
+  coverage: Coverage,
+): Range | null {
+  if (descriptor.horizonDays != null) {
+    return null
+  }
+  // Будущее без прогнозного ряда не отвечаем архивом: «курс доллара завтра»
+  // остаётся честным отказом, а не курсом последней пятницы.
+  const futurePeriod =
+    period.kind === 'tomorrow' || period.kind === 'dayAfterTomorrow' || period.kind === 'nextDays'
+  if (futurePeriod && !descriptor.id.includes('forecast')) {
+    return null
+  }
+  if (
+    ![
+      'today',
+      'yesterday',
+      'tomorrow',
+      'dayAfterTomorrow',
+      'lastDays',
+      'nextDays',
+      'weekday',
+      'weekend',
+    ].includes(period.kind)
+  ) {
+    return null
+  }
+  const lastDay = coverage.last.slice(0, 10)
+  const gap = Math.round(
+    (Date.parse(`${range.from.slice(0, 10)}T00:00:00.000Z`) -
+      Date.parse(`${lastDay}T00:00:00.000Z`)) /
+      DAY_MS,
+  )
+  if (!Number.isFinite(gap) || gap <= 0 || gap > LAG_GRACE_DAYS) {
+    return null
+  }
+  if (period.kind === 'weekday') {
+    const wanted = ((Math.trunc(period.weekday) % 7) + 7) % 7
+    const firstDay = coverage.first.slice(0, 10)
+    for (let back = 0; back < 7; back += 1) {
+      const day = shiftDay(lastDay, -back)
+      if (day < firstDay) {
+        break
+      }
+      if (new Date(`${day}T00:00:00.000Z`).getUTCDay() === wanted) {
+        return { from: day, to: `${day}~` }
+      }
+    }
+    return { from: lastDay, to: `${lastDay}~` }
+  }
+  if (period.kind === 'lastDays' || period.kind === 'nextDays') {
+    const days = Math.min(Math.max(Math.trunc(period.days), 1), 62)
+    return { from: shiftDay(lastDay, -(days - 1)), to: `${lastDay}~` }
+  }
+  return { from: lastDay, to: `${lastDay}~` }
+}
+
 function withDefaultWindow(frame: Frame, descriptor: MetricDescriptor): Frame {
   if (frame.period.kind !== 'now') {
     return frame
@@ -2192,26 +2284,60 @@ export async function answerFrame(frame: Frame): Promise<OracleAnswer> {
         }
         continue
       }
+      const coverage = coverageOf(job)
       const outOfCoverage = coverageReason(
-        coverageOf(job),
+        coverage,
         clock.range,
         descriptor.horizonDays,
         descriptor.granularity === 'event',
       )
+      let range = clock.range
+      let lagFallback = false
       if (outOfCoverage != null) {
-        if (firstReason == null) {
-          firstReason = outOfCoverage
+        const fallback =
+          coverage == null
+            ? null
+            : lagFallbackRange(descriptor, frame.period, clock.range, coverage)
+        if (fallback != null) {
+          range = fallback
+          lagFallback = true
+        } else {
+          if (firstReason == null) {
+            firstReason = outOfCoverage
+          }
+          continue
         }
-        continue
       }
-      const core = await computeCore(
+      let core = await computeCore(
         descriptor,
         frame.aggregate,
         frame,
-        clock.range,
+        range,
         clock.nowMs,
         job,
+        lagFallback,
       )
+      // Недельный день с лагом: совпавший день недели мог не иметь данных
+      // (курсы по выходным) — второй заход по последним доступным суткам.
+      if (!core.ok && lagFallback && coverage != null) {
+        const lastDay = coverage.last.slice(0, 10)
+        const tailRange = { from: lastDay, to: `${lastDay}~` }
+        if (range.from !== tailRange.from || range.to !== tailRange.to) {
+          const retry = await computeCore(
+            descriptor,
+            frame.aggregate,
+            frame,
+            tailRange,
+            clock.nowMs,
+            job,
+            true,
+          )
+          if (retry.ok) {
+            range = tailRange
+            core = retry
+          }
+        }
+      }
       if (core.ok) {
         rows.push({ job, core, nowMs: clock.nowMs })
       } else if (firstReason == null) {
@@ -2219,6 +2345,23 @@ export async function answerFrame(frame: Frame): Promise<OracleAnswer> {
       }
     }
     if (rows.length === 0) {
+      // «Самый сильный толчок в Италии за неделю» без единого толчка в этом
+      // окне: не молчим «наблюдений нет», а отвечаем «толчков не было» —
+      // это факт о периоде, а не отсутствие покрытия ряда.
+      if (
+        descriptor.id === 'geo.magnitude' &&
+        firstReason === 'за этот период наблюдений нет' &&
+        Object.values(frame.entities).some((values) => (values?.length ?? 0) > 0)
+      ) {
+        return {
+          status: 'answer',
+          value: '—',
+          label: descriptor.label,
+          detail: `${periodText(frame.period, nowMs)} толчков не было — магнитуду измерить не на чем`,
+          meta: metaLine(descriptor.sourceId),
+          href: hrefOf(descriptor.sourceId),
+        }
+      }
       return {
         status: 'unknown',
         value: '',

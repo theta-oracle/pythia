@@ -384,7 +384,13 @@ describe('каталог показателей оракула', () => {
       answer.value.replaceAll(/[\s\u2212%]/g, (m) => (m === '\u2212' ? '-' : '')).replace(',', '.'),
     )
     expect(parsed).toBeCloseTo(expected, 1)
-    expect(answer.detail).toContain(expected > 0 ? 'подорожал' : 'подешевел')
+    // Заметное движение (< 0,05 %) даёт слово направления; около нуля
+    // (ставки совпали) — «без заметных изменений».
+    if (Math.abs(expected) < 0.05) {
+      expect(answer.detail).toContain('без заметных изменений')
+    } else {
+      expect(answer.detail).toContain(expected > 0 ? 'подорожал' : 'подешевел')
+    }
     expect(answer.detail).toContain('евро стоил')
   })
 

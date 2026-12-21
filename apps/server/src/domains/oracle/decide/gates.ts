@@ -601,7 +601,9 @@ export function passGates(decided: Decided): GateResult {
       airWord('грязи') ||
       airWord('грязью') ||
       airWord('крупн') ||
-      airWord('пыльц')
+      airWord('пыльц') ||
+      // «Загрязнение воздуха пылью» — общая запылённость (PM10), не PM2,5 (Q006).
+      (airWord('загрязн') && airWord('пыль'))
     ) {
       decided.metric = { ...decided.metric, choice: 'air.pm10' }
       decided.strongTie = false

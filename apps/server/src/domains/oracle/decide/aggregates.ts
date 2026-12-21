@@ -427,7 +427,14 @@ export function scanAggregates(
         continue
       }
       const token = tokens[i]
-      if (token != null && wordMatches(token.word, word)) {
+      // «Нормально дышать» — про качество воздуха, не сравнение с нормой:
+      // «норм…» перед «дышать/дышится» не действие vs_normal (U010 blind-6).
+      const normalBreath =
+        entry.aggregate === 'vs_normal' &&
+        entry.words[0] === 'норм' &&
+        (token?.word.startsWith('нормальн') ?? false) &&
+        (tokens[i + 1]?.word.startsWith('дыш') ?? false)
+      if (token != null && !normalBreath && wordMatches(token.word, word)) {
         mark({
           aggregate: entry.aggregate,
           index: i,

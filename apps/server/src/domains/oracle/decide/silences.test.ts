@@ -469,3 +469,45 @@ describe('дожим Femida: молчание 11,3 % → 4,3 %', () => {
     expect(oslo.frame?.metric).toBe('oslo.docks_free')
   })
 })
+
+describe('дожим Femida: молчание 4,3 % → 0,4 %', () => {
+  it('воздух: «нормально дышать», «грязнее стал», «загрязнение пылью»', () => {
+    const breathe = gateOf('в Праге щас смрад или нормально дышать?')
+    expect(breathe.outcome).toBe('answer')
+    expect(breathe.frame?.metric).toBe('air.aqi')
+    expect(breathe.frame?.aggregate).toBe('last')
+    expect(breathe.frame?.period).toEqual({ kind: 'now' })
+
+    const dirtier = gateOf('в Москве воздух за последние дни грязнее стал?')
+    expect(dirtier.outcome).toBe('answer')
+    expect(dirtier.frame?.metric).toBe('air.aqi')
+    expect(dirtier.frame?.aggregate).toBe('change')
+    expect(dirtier.frame?.period).toEqual({ kind: 'lastDays', days: 7 })
+
+    const dust = gateOf('насколько изменилось загрязнение воздуха пылью в Софии за неделю')
+    expect(dust.outcome).toBe('answer')
+    expect(dust.frame?.metric).toBe('air.pm10')
+    expect(dust.frame?.aggregate).toBe('change')
+  })
+
+  it('записи хранилища: «погодных записей или курсов валют» — meta.records compare', () => {
+    const gate = gateOf('Чего у тебя больше — погодных записей или курсов валют?')
+    expect(gate.outcome).toBe('answer')
+    expect(gate.frame?.metric).toBe('meta.records')
+    expect(gate.frame?.aggregate).toBe('compare')
+    expect(gate.frame?.mode).toBe('compare')
+  })
+
+  it('прогноз без города: УФ и порывы отвечают максимумом по городам', () => {
+    const uv = gateOf('нужен ли крем от солнца завтра')
+    expect(uv.outcome).toBe('answer')
+    expect(uv.frame?.metric).toBe('forecast.uv_index')
+    expect(uv.frame?.entities.location).toBeUndefined()
+
+    const gusts = gateOf('будут ли сильные порывы ветра в ближайшие три дня')
+    expect(gusts.outcome).toBe('answer')
+    expect(gusts.frame?.metric).toBe('forecast.wind_gusts')
+    expect(gusts.frame?.aggregate).toBe('max')
+    expect(gusts.frame?.period).toEqual({ kind: 'nextDays', days: 3 })
+  })
+})

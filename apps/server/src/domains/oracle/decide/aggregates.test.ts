@@ -44,6 +44,7 @@ describe('общий словарь действий', () => {
     expect(hits('истории подешевели')).toEqual(['change'])
     expect(hits('холоднее обычного')).toEqual(['vs_normal'])
     expect(hits('относительно нормы')).toEqual(['vs_normal'])
+    expect(hits('нормально дышать в Праге')).toEqual([])
     expect(hits('лучшее время для прогулки')).toEqual(['best_time'])
     expect(hits('когда чище')).toEqual(['best_time'])
     expect(hits('когда выгоднее')).toEqual(['best_time'])

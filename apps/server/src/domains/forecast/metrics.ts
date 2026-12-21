@@ -156,6 +156,9 @@ const forecastMetricList: MetricDescriptor[] = [
     about:
       'порывы ветра и ветер по прогнозу: шквалы, насколько сильно сдувает, резкие усиления ветра',
     entityKind: 'location',
+    // «Будут ли сильные порывы ветра в ближайшие три дня» без города —
+    // максимум по всем городам прогноза (а не «назовите город»).
+    entityOptional: true,
     supports: ['last', 'avg', 'max'],
     defaultAggregate: 'max',
     worse: 'higher',
@@ -173,6 +176,8 @@ const forecastMetricList: MetricDescriptor[] = [
     about:
       'УФ-индекс по прогнозу: ультрафиолет, защита кожи, индекс загара, обгорание, нужен ли крем от солнца, солнце, сильное солнце, сильным, насколько сильным',
     entityKind: 'location',
+    // «Нужен ли крем от солнца завтра» без города — максимум по всем городам.
+    entityOptional: true,
     supports: ['last', 'avg', 'max'],
     defaultAggregate: 'max',
     worse: 'higher',
