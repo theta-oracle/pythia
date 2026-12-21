@@ -213,6 +213,10 @@ describe('MCP оракула: инструменты', () => {
     const questions = parsed?.questions as Record<string, unknown>
     expect(typeof questions?.total).toBe('number')
     expect(typeof questions?.unanswered).toBe('number')
+    expect(parsed?.certificate).toMatchObject({
+      questions: expect.any(Number),
+      exact: expect.any(Number),
+    })
     expect(text).not.toContain('pythia.db')
     expect(text).not.toMatch(/SELECT|INSERT|UPDATE|DELETE/i)
     expect(text).not.toContain('C:\\\\')

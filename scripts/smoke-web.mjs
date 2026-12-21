@@ -96,7 +96,7 @@ const STATE_SELECTOR = '.state--error, .oracle-empty'
 
 /** Содержимое экрана: строки списков, карточки, секции ответа, строки таблиц, трейсы. */
 const CONTENT_SELECTOR =
-  '.rows li, .cards .card, .ask__panel, .wtable__row, .runs-row, .traces li, .bi-widget, .bi-pulse__card, .welcome .chip, .welcome__honesty .card, .about__text, .about-table tbody tr, .about__fact, .about__list li'
+  '.rows li, .cards .card, .ask__panel, .wtable__row, .runs-row, .traces li, .bi-widget, .bi-pulse__card, .welcome .chip, .quality-cards .card, .about__text, .about-table tbody tr, .about__fact, .about__list li'
 
 /** Где искать Playwright на этой машине: явная переменная, затем каталог из PYTHIA_PLAYWRIGHT_DIR. */
 function resolvePlaywright() {
@@ -269,6 +269,29 @@ async function checkScreen(context, screen, viewport) {
     // До вопроса на «Спросить» пусто — это норма, содержимое не ждём.
     const first = await inspect(page, screen.ask ? false : true)
     failures.push(...problems(first, consoleErrors, graphqlErrors))
+
+    // «Качество ответов» должно показать все четыре метрики, а не заглушку.
+    if (screen.hash === '#welcome' || screen.hash === '#about/honesty') {
+      const quality = await page.evaluate(() => {
+        const cards = [...document.querySelectorAll('.quality-cards .card')]
+        return {
+          count: cards.filter((card) => {
+            const rect = card.getBoundingClientRect()
+            return rect.width > 0 && rect.height > 0
+          }).length,
+          text: cards.map((card) => card.textContent ?? '').join(' '),
+        }
+      })
+      const required = ['Точность', 'Свежесть', 'Время ответа', 'Честные отказы']
+      if (quality.count < 4) {
+        failures.push(`«Качество ответов»: плиток ${quality.count}, ожидалось 4`)
+      }
+      for (const label of required) {
+        if (!quality.text.includes(label)) {
+          failures.push(`«Качество ответов»: нет метрики «${label}»`)
+        }
+      }
+    }
 
     if (screen.ask) {
       const seen = { console: consoleErrors.length, graphql: graphqlErrors.length }

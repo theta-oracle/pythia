@@ -1,11 +1,12 @@
 import { useQuery } from '@apollo/client/react'
 import { useRef, useState, type FormEvent } from 'react'
 import { MIN_QUESTION_LENGTH } from '../ask'
-import { MetricCard } from '../components/MetricCard'
 import { OracleLoader } from '../components/OracleLoader'
+import { QualityCards } from '../components/QualityCards'
 import { describeError } from '../errors'
-import { formatCount, formatDateTime, formatFraction, numberFormat } from '../format'
+import { formatCount, formatDateTime, numberFormat } from '../format'
 import { ABOUT_SOURCES_QUERY, ORACLE_HEALTH_QUERY } from '../graphql/about'
+import { percentText, sourceFreshness } from '../quality'
 import { askHash } from '../share'
 import './welcome.css'
 
@@ -57,12 +58,9 @@ export function WelcomeScreen() {
   const sourcesQuery = useQuery(ABOUT_SOURCES_QUERY)
   const healthQuery = useQuery(ORACLE_HEALTH_QUERY)
   const sources = sourcesQuery.data?.sources ?? []
+  const sourcesKnown = sourcesQuery.data != null
   const health = healthQuery.data?.oracleHealth ?? null
-  const latestRun = sources
-    .map((source) => source.lastRunAt)
-    .filter((value): value is string => value != null)
-    .sort()
-    .at(-1)
+  const latestRun = sourceFreshness(sources).latestOkAt
   const healthFailure = healthQuery.error != null ? describeError(healthQuery.error) : null
   const sourcesFailure = sourcesQuery.error != null ? describeError(sourcesQuery.error) : null
 
@@ -159,19 +157,19 @@ export function WelcomeScreen() {
       <section className="panel welcome__section" aria-labelledby="welcome-honesty-title">
         <div className="panel__head">
           <h2 className="panel__title" id="welcome-honesty-title">
-            Честность
+            Качество ответов
           </h2>
           <a className="welcome__more" href="#about/honesty">
             Как считается честность →
           </a>
         </div>
         {healthQuery.loading && health == null && (
-          <OracleLoader text="Загружаю числа самопроверки…" />
+          <OracleLoader text="Загружаю метрики качества…" />
         )}
         {healthFailure != null && (
           <div className="errorbox">
             <p className="state state--error" role="alert" title={healthFailure.detail}>
-              Числа самопроверки сейчас недоступны.
+              Метрики качества сейчас недоступны.
             </p>
             <button
               type="button"
@@ -182,48 +180,27 @@ export function WelcomeScreen() {
             </button>
           </div>
         )}
-        {health != null && health.checked ? (
+        {health != null && (
           <>
-            <div className="welcome__honesty">
-              <MetricCard
-                label="С ответом"
-                value={formatCount(health.answered, ['рамка', 'рамки', 'рамок'])}
-                note={`из ${numberFormat.format(health.total)} проверенных`}
-              />
-              <MetricCard
-                label={['Честное', '«не знаю»']}
-                value={numberFormat.format(health.unknown)}
-                note="данных нет — так и говорит"
-              />
-              <MetricCard
-                label={['Ошибок', 'расчёта']}
-                value={numberFormat.format(health.errors)}
-                note={health.errors === 0 ? 'ни одной' : 'нужен разбор'}
-              />
-              <MetricCard
-                label={['Среднее', 'время ответа']}
-                value={health.avgMs != null ? formatFraction(health.avgMs, 1) : '—'}
-                unit="мс"
-                note={
-                  health.ranAt != null
-                    ? `проверка ${formatDateTime(health.ranAt) ?? ''}`
-                    : undefined
-                }
-              />
-            </div>
-            <p className="welcome__text">
-              «Ошибка расчёта» — это когда расчёт упал; такого быть не должно. «Не знаю» — данных
-              для ответа в источниках нет, и оракул говорит об этом прямо, а не подбирает ближайшее
-              число. Числа обновляются после каждого сбора данных.
-            </p>
+            <QualityCards health={health} sources={sourcesKnown ? sources : null} />
+            {health.checked ? (
+              <p className="welcome__text">
+                «Точность» — ответы на слепом наборе вопросов с известным ответом. «Свежесть» —
+                сколько источников собрано без ошибок и когда был последний сбор. «Время ответа» и
+                «Честные отказы» — итоги последней самопроверки: где данных нет, оракул говорит «не
+                знаю», а не подбирает ближайшее число.{' '}
+                {health.errors === 0
+                  ? 'Ошибок расчёта — 0.'
+                  : `Ошибок расчёта — ${numberFormat.format(health.errors)}: нужен разбор.`}
+                {health.questionsTotal > 0 &&
+                  ` В журнале вопросов без готового числа остались ${numberFormat.format(health.unansweredTotal)} из ${numberFormat.format(health.questionsTotal)} (${percentText(health.unansweredTotal, health.questionsTotal)}) — это отказ, уточнение или вопрос вне тем.`}
+              </p>
+            ) : (
+              <p className="welcome__text">
+                Самопроверка ещё не проходила — она запустится после ближайшего сбора данных.
+              </p>
+            )}
           </>
-        ) : (
-          health != null &&
-          !health.checked && (
-            <p className="welcome__text">
-              Самопроверка ещё не проходила — она запустится после ближайшего сбора данных.
-            </p>
-          )
         )}
       </section>
 

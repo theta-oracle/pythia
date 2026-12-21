@@ -10,6 +10,7 @@ import {
   getOracleChecks,
   type OracleCheckRow,
 } from '../../db.js'
+import { loadOracleCertificate } from './certificate.js'
 
 /** Статус рамки самопроверки в форме GraphQL-перечисления. */
 type CheckStatus = 'ANSWER' | 'UNKNOWN' | 'ERROR'
@@ -71,6 +72,7 @@ export const oracleHealthResolvers = {
               })),
         questionsTotal: questions.total,
         unansweredTotal: questions.unanswered,
+        certificate: loadOracleCertificate(),
       }
     },
     oracleChecks: (

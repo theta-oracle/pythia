@@ -40,6 +40,7 @@ async function main(): Promise<void> {
   const { BLIND_SETS, calibrate, loadBlindSets } = await import('./calibrate.js')
   const { getDb, getDataUntil } = await import('../../../db.js')
   const { setOracleStorage } = await import('../engine.js')
+  const { certificateFromCalibration, writeOracleCertificate } = await import('../certificate.js')
 
   const sets = loadBlindSets(reportsDir)
   if (sets.length === 0) {
@@ -102,6 +103,10 @@ async function main(): Promise<void> {
   ]
   mkdirSync(resolve(repoRoot, 'reports/femida'), { recursive: true })
   writeFileSync(resolve(repoRoot, 'reports/femida/calibration.md'), `${lines.join('\n')}\n`, 'utf8')
+  writeOracleCertificate(
+    resolve(repoRoot, 'apps/server/src/domains/oracle/certificate.json'),
+    certificateFromCalibration(result, at, snapshot.takenAt),
+  )
   writeFileSync(
     resolve(repoRoot, 'reports/femida/calibration.json'),
     `${JSON.stringify(

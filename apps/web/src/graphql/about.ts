@@ -1,5 +1,17 @@
 import { gql, type TypedDocumentNode } from '@apollo/client'
 
+/** Сертификат точности на слепых наборах; null — замер ещё не проводился. */
+export interface OracleCertificateData {
+  date: string
+  questions: number
+  exact: number
+  wrong: number
+  silent: number
+  traps: number
+  trapAnswered: number
+  snapshotAt: string
+}
+
 /** Сводка самопроверки оракула для страницы «Как считается честность». */
 export interface OracleHealthData {
   oracleHealth: {
@@ -14,6 +26,7 @@ export interface OracleHealthData {
     avgMs: number | null
     questionsTotal: number
     unansweredTotal: number
+    certificate: OracleCertificateData | null
   }
 }
 
@@ -31,6 +44,16 @@ export const ORACLE_HEALTH_QUERY: TypedDocumentNode<OracleHealthData> = gql`
       avgMs
       questionsTotal
       unansweredTotal
+      certificate {
+        date
+        questions
+        exact
+        wrong
+        silent
+        traps
+        trapAnswered
+        snapshotAt
+      }
     }
   }
 `

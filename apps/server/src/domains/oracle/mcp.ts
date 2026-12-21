@@ -6,6 +6,7 @@
  */
 
 import { countOracleQuestions, getLastOracleCheckRun } from '../../db.js'
+import { loadOracleCertificate } from './certificate.js'
 import { answerFrame } from './engine.js'
 import { resolveAsk } from './ask.js'
 import { catalogForGraphQL, type OracleAnswer } from './catalog.js'
@@ -150,7 +151,7 @@ export const ORACLE_MCP_TOOLS: readonly OracleMcpToolDefinition[] = [
   {
     name: 'oracle_health',
     description:
-      'Самопроверка оракула после последнего сбора (как oracleHealth): была ли проверка, когда, сколько рамок отвечено / неизвестно / ошибок, среднее и максимальное время, топ-5 медленных рамок, число вопросов и вопросов без ответа. Только чтение.',
+      'Самопроверка оракула после последнего сбора (как oracleHealth): была ли проверка, когда, сколько рамок отвечено / неизвестно / ошибок, среднее и максимальное время, топ-5 медленных рамок, число вопросов и вопросов без ответа, сертификат точности на слепых наборах. Только чтение.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
 ]
@@ -337,7 +338,8 @@ async function executeTool(name: string, rawArguments: unknown): Promise<unknown
         ms: entry.ms,
       })),
       questions: { total: questions.total, unanswered: questions.unanswered },
-      note: 'Самопроверка после последнего сбора; числа считает код без LLM, источник — журнал oracle_checks.',
+      certificate: loadOracleCertificate(),
+      note: 'Самопроверка после последнего сбора; числа считает код без LLM, источник — журнал oracle_checks и сертификат слепых наборов.',
     }
   }
   throw new OracleMcpInputError(`Инструмент «${name}» не найден`)

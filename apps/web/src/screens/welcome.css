@@ -121,11 +121,16 @@
   line-height: 1.55;
 }
 
-.welcome__honesty {
+/* Четыре плитки «Качество ответов»: 4 колонки на широком, 2 на телефоне. */
+.quality-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 10px;
   margin: 10px 0 12px;
+}
+
+.about .quality-cards {
+  margin: 14px 0 10px;
 }
 
 .welcome__cta {

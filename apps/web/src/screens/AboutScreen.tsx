@@ -1,11 +1,13 @@
 import { useQuery } from '@apollo/client/react'
 import { OracleEmpty } from '../components/OracleEmpty'
 import { OracleLoader } from '../components/OracleLoader'
+import { QualityCards } from '../components/QualityCards'
 import { useOverflowX } from '../components/bi/useOverflowX'
 import { describeError } from '../errors'
 import {
   formatCount,
   formatDataUntil,
+  formatDate,
   formatDateTime,
   formatFraction,
   formatTimeAgo,
@@ -14,6 +16,7 @@ import {
 import { ABOUT_SOURCES_QUERY, ORACLE_HEALTH_QUERY, type AboutSource } from '../graphql/about'
 import { sourcePurposeLabel } from '../labels'
 import type { AboutTopic } from '../nav'
+import { percentText, sourceFreshness, wrongAnswerTotal } from '../quality'
 import { SOURCE_STATUS_LABELS, sourceHost } from '../sources'
 import './welcome.css'
 
@@ -182,9 +185,19 @@ function SourceRow({ source }: { source: AboutSource }) {
 }
 
 function HonestyTopic() {
-  const { data, loading, error, refetch } = useQuery(ORACLE_HEALTH_QUERY)
-  const health = data?.oracleHealth ?? null
-  const failure = error != null ? describeError(error) : null
+  const healthQuery = useQuery(ORACLE_HEALTH_QUERY)
+  const sourcesQuery = useQuery(ABOUT_SOURCES_QUERY)
+  const health = healthQuery.data?.oracleHealth ?? null
+  const sources = sourcesQuery.data?.sources ?? []
+  const sourcesKnown = sourcesQuery.data != null
+  const failureSource = healthQuery.error ?? sourcesQuery.error
+  const failure = failureSource != null ? describeError(failureSource) : null
+  const loading = (healthQuery.loading && health == null) || (sourcesQuery.loading && !sourcesKnown)
+  const certificate = health?.certificate ?? null
+  const freshness = sourceFreshness(sources)
+  const failedSources = sources.filter((source) => source.status !== 'OK')
+  const latestOk = freshness.latestOkAt
+  const latestOkAgo = formatTimeAgo(latestOk)
 
   return (
     <section aria-labelledby="about-honesty-title">
@@ -193,92 +206,137 @@ function HonestyTopic() {
       </h1>
       <p className="about__text">
         Оракул не сочиняет: он отвечает только по данным своих источников и говорит «не знаю», когда
-        данных нет. Вот из чего складывается эта честность.
+        данных нет. Четыре публичные метрики показывают, насколько можно доверять ответу.
       </p>
 
-      <h2 className="about__heading">Самопроверка</h2>
-      <p className="about__text">
-        После каждого сбора оракул проходит все рамки каталога — пары «показатель × действие»,
-        например «температура × сейчас», — и записывает итог.
-      </p>
-      {loading && data == null && <OracleLoader text="Загружаю числа самопроверки…" />}
+      {loading && health == null && <OracleLoader text="Загружаю метрики качества…" />}
       {failure != null && (
         <div className="errorbox">
           <p className="state state--error" role="alert" title={failure.detail}>
-            Самопроверка не загрузилась: {failure.title}
+            Метрики качества не загрузились: {failure.title}
           </p>
-          <button type="button" className="btn btn--ghost" onClick={() => void refetch()}>
+          <button
+            type="button"
+            className="btn btn--ghost"
+            onClick={() => {
+              void healthQuery.refetch()
+              void sourcesQuery.refetch()
+            }}
+          >
             Повторить
           </button>
         </div>
       )}
-      {health != null && !health.checked && (
-        <OracleEmpty
-          title="Самопроверка ещё не запускалась"
-          hint="Она пройдёт после ближайшего сбора данных."
-        />
-      )}
-      {health != null && health.checked && (
+
+      {health != null && (
         <>
-          <div className="about__facts">
-            <div className="about__fact">
-              <span className="about__fact-label">Рамок проверено</span>
-              <span className="about__fact-value">{numberFormat.format(health.total)}</span>
-            </div>
-            <div className="about__fact">
-              <span className="about__fact-label">С ответом</span>
-              <span className="about__fact-value">{numberFormat.format(health.answered)}</span>
-            </div>
-            <div className="about__fact">
-              <span className="about__fact-label">Честных «не знаю»</span>
-              <span className="about__fact-value">{numberFormat.format(health.unknown)}</span>
-            </div>
-            <div className="about__fact">
-              <span className="about__fact-label">Ошибок расчёта</span>
-              <span
-                className={`about__fact-value${health.errors > 0 ? ' about__fact-value--danger' : ''}`}
-              >
-                {numberFormat.format(health.errors)}
-              </span>
-            </div>
-            <div className="about__fact">
-              <span className="about__fact-label">Среднее время</span>
-              <span className="about__fact-value">
-                {health.avgMs != null ? `${formatFraction(health.avgMs, 1)} мс` : '—'}
-              </span>
-            </div>
-            <div className="about__fact">
-              <span className="about__fact-label">Самое долгое</span>
-              <span className="about__fact-value">
-                {health.maxMs != null ? `${numberFormat.format(health.maxMs)} мс` : '—'}
-              </span>
-            </div>
-          </div>
-          <p className="about__meta">
-            Последняя самопроверка: {health.ranAt != null ? formatDateTime(health.ranAt) : '—'}
-          </p>
+          <h2 className="about__heading">Качество ответов</h2>
+          <QualityCards health={health} sources={sourcesKnown ? sources : null} />
+          {!health.checked && (
+            <p className="about__text">
+              Самопроверка ещё не проходила — она запустится после ближайшего сбора данных.
+            </p>
+          )}
+
+          <h2 className="about__heading">Точность</h2>
+          {certificate != null ? (
+            <p className="about__text">
+              Сертификат снят {formatDate(certificate.date) ?? certificate.date} на слепом наборе:{' '}
+              {formatCount(certificate.questions, ['вопрос', 'вопроса', 'вопросов'])} с известным
+              ответом и {formatCount(certificate.traps, ['ловушка', 'ловушки', 'ловушек'])}. Точных
+              ответов — {numberFormat.format(certificate.exact)} (
+              {percentText(certificate.exact, certificate.questions)}), неверных —{' '}
+              {numberFormat.format(wrongAnswerTotal(certificate))}, честных молчаний —{' '}
+              {numberFormat.format(certificate.silent)}; ловушек с ответом —{' '}
+              {numberFormat.format(certificate.trapAnswered)} из{' '}
+              {numberFormat.format(certificate.traps)}.
+            </p>
+          ) : (
+            <p className="about__text">
+              Сертификат ещё не снят — его обновляет калибровка на слепых наборах вопросов.
+            </p>
+          )}
           <p className="about__text">
-            Ошибка расчёта — дефект, а не ответ: её быть не должно. Самопроверка проверяет, что
-            расчёт работает и честно молчит; правильность чисел проверяет сертификат тестов.
+            Сертификат считается на замороженном снимке данных: повтор даёт те же числа.
+            Самопроверка проверяет, что расчёт работает и честно молчит; правильность чисел
+            проверяет сертификат.
+          </p>
+          {health.checked && (
+            <p className="about__meta">
+              Самопроверка: {formatCount(health.total, ['рамка', 'рамки', 'рамок'])} · ошибок
+              расчёта — {numberFormat.format(health.errors)}
+            </p>
+          )}
+
+          <h2 className="about__heading">Свежесть</h2>
+          {sourcesKnown && freshness.total > 0 ? (
+            <>
+              <p className="about__text">
+                Без ошибок собраны{' '}
+                {formatCount(freshness.ok, ['источник', 'источника', 'источников'])} из{' '}
+                {numberFormat.format(freshness.total)}.
+                {latestOk != null
+                  ? ` Последний успешный сбор — ${formatDateTime(latestOk) ?? latestOk}${latestOkAgo != null ? ` (${latestOkAgo})` : ''}.`
+                  : ' Успешных сборов ещё не было.'}
+                {failedSources.length > 0 &&
+                  ` Не в порядке: ${failedSources
+                    .slice(0, 3)
+                    .map(
+                      (source) =>
+                        `${source.name} (${SOURCE_STATUS_LABELS[source.status] ?? 'нет данных'})`,
+                    )
+                    .join(
+                      ', ',
+                    )}${failedSources.length > 3 ? ` и ещё ${failedSources.length - 3}` : ''}.`}
+              </p>
+              <p className="about__meta">
+                Свежесть данных и лицензии — в <a href="#about/sources">таблице источников</a>.
+              </p>
+            </>
+          ) : (
+            <p className="about__text">
+              {sourcesKnown
+                ? 'Источники ещё не подключены.'
+                : 'Список источников сейчас недоступен.'}
+            </p>
+          )}
+
+          <h2 className="about__heading">Время ответа</h2>
+          {health.checked && health.avgMs != null ? (
+            <p className="about__text">
+              В последней самопроверке среднее время рамки — {formatFraction(health.avgMs, 1)} мс,
+              самое долгое —{' '}
+              {health.maxMs != null ? `${numberFormat.format(health.maxMs)} мс` : '—'}. На экране
+              «Спросить» время ответа на ваш вопрос показано под строкой поиска.
+            </p>
+          ) : (
+            <p className="about__text">
+              Самопроверка ещё не запускалась — время ответа появится после ближайшего сбора.
+            </p>
+          )}
+          {health.checked && (
+            <p className="about__meta">
+              Самопроверка: {health.ranAt != null ? formatDateTime(health.ranAt) : '—'}
+              {health.prevCheckAt != null
+                ? ` · предыдущая: ${formatDateTime(health.prevCheckAt) ?? health.prevCheckAt}`
+                : ''}{' '}
+              · запускается после сбора, но не чаще раза в 15 минут
+            </p>
+          )}
+
+          <h2 className="about__heading">Честные отказы</h2>
+          <p className="about__text">
+            Если данных за период или по месту нет либо вопрос неоднозначен, оракул не подбирает
+            ближайшее число, а говорит «не знаю» или просит уточнить.
+            {health.checked && health.total > 0
+              ? ` В последней самопроверке честных «не знаю» — ${formatCount(health.unknown, ['рамка', 'рамки', 'рамок'])} из ${numberFormat.format(health.total)} (${percentText(health.unknown, health.total)}).`
+              : ''}
+            {health.questionsTotal > 0
+              ? ` В журнале вопросов без готового числа остались ${numberFormat.format(health.unansweredTotal)} из ${numberFormat.format(health.questionsTotal)} обращений (${percentText(health.unansweredTotal, health.questionsTotal)}) — это отказ, уточнение или вопрос вне тем.`
+              : ''}
           </p>
         </>
       )}
-
-      <h2 className="about__heading">Что такое честное «не знаю»</h2>
-      <p className="about__text">
-        Если данных за период или по месту нет либо вопрос неоднозначен, оракул не подбирает
-        ближайшее число, а говорит «не знаю» или просит уточнить.
-        {health != null && health.checked
-          ? ` В последней самопроверке так ответили ${health.unknown} рамок из ${health.total}.`
-          : ''}
-      </p>
-
-      <h2 className="about__heading">Сертификат тестов</h2>
-      <p className="about__text">
-        В репозитории есть слепой набор вопросов и набор ловушек: на каждый вопрос оракул должен
-        дать точное число или честно промолчать, а неверный ответ ломает проверку. Каждая жалоба
-        «Ответ неверный» разбирается и становится новым тестом, чтобы ошибка не повторилась.
-      </p>
 
       <h2 className="about__heading">Если ответ неверный</h2>
       <p className="about__text">

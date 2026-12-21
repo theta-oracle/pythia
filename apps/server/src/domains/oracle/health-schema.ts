@@ -3,8 +3,6 @@ import { gql } from 'graphql-tag'
 /**
  * Схема самопроверки и журналов оракула. Домен объявляет `extend type
  * Query`, а не `type Query`: повторное объявление ломает композицию шлюза.
- * Перечисление OracleOutcome объявлено в схеме «Спросить» (ask-schema.ts)
- * и здесь только используется.
  */
 export const oracleHealthTypeDefs = gql`
   extend type Query {
@@ -40,6 +38,28 @@ export const oracleHealthTypeDefs = gql`
     questionsTotal: Int!
     "Сколько вопросов не привели к ответу (исход не ANSWER)."
     unansweredTotal: Int!
+    "Сертификат точности на слепых наборах; null — замер ещё не проводился."
+    certificate: OracleCertificate
+  }
+
+  "Сертификат честности: замер на слепых наборах вопросов и замороженном снимке данных."
+  type OracleCertificate {
+    "Дата замера (YYYY-MM-DD)."
+    date: String!
+    "Сколько вопросов с известным ответом в слепых наборах."
+    questions: Int!
+    "Сколько ответов оказались точными."
+    exact: Int!
+    "Сколько вопросов получили неверный ответ (не ловушки)."
+    wrong: Int!
+    "Сколько вопросов остались без ответа — честное молчание."
+    silent: Int!
+    "Сколько вопросов-ловушек в наборах."
+    traps: Int!
+    "Сколько ловушек получили ответ — это тоже ошибка."
+    trapAnswered: Int!
+    "Момент снимка данных, на котором считался сертификат (ISO 8601 UTC)."
+    snapshotAt: String!
   }
 
   "Строка журнала самопроверки: рамка «показатель × агрегат» и чем она кончилась."
@@ -66,21 +86,5 @@ export const oracleHealthTypeDefs = gql`
     UNKNOWN
     "Расчёт упал с ошибкой."
     ERROR
-  }
-
-  "Строка журнала вопросов."
-  type OracleQuestion {
-    "Когда спросили (ISO 8601 UTC)."
-    askedAt: String!
-    "Вопрос живой речи."
-    question: String!
-    "Исход ворот."
-    outcome: OracleOutcome!
-    "Показатель, который понял решатель; null — не угадан."
-    metric: String
-    "Уверенность решателя в показателе 0–1; null — решения не было."
-    confidence: Float
-    "Причина уточнения или отказа; null — вопрос отвечен."
-    reason: String
   }
 `

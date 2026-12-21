@@ -12,7 +12,7 @@
     "dev:energy": "cross-env NODE_OPTIONS=--use-system-ca tsx watch src/entries/energy.ts",
     "dev:finance": "cross-env NODE_OPTIONS=--use-system-ca tsx watch src/entries/finance.ts",
     "collect": "cross-env NODE_OPTIONS=--use-system-ca tsx src/collector/cli.ts",
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node scripts/copy-assets.mjs",
     "start": "cross-env NODE_OPTIONS=--use-system-ca node dist/entries/core.js",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
