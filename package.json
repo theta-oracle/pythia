@@ -28,6 +28,7 @@
     "demo:ratelimit": "node scripts/demo-ratelimit.mjs",
     "femida:train": "pnpm --filter @pythia/server exec tsx src/domains/oracle/train/cli.ts",
     "femida:mine": "pnpm --filter @pythia/server exec tsx src/domains/oracle/learn/mine.ts",
+    "femida:feedback": "pnpm --filter @pythia/server exec tsx src/domains/oracle/feedback-cli.ts",
     "femida:learn": "pnpm --filter @pythia/server exec tsx src/domains/oracle/learn/apply.ts",
     "femida:mutate": "pnpm --filter @pythia/server exec tsx src/domains/oracle/train/mutate-cli.ts",
     "femida:calibrate": "pnpm --filter @pythia/server exec tsx src/domains/oracle/train/calibrate-cli.ts",

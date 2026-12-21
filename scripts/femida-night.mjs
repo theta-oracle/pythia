@@ -110,6 +110,30 @@ try {
   console.log('calibrate: не отработала')
 }
 
+// Обратная связь → регрессионные кейсы: новые жалобы «Ответ неверный»
+// автоматически попадают в feedback-cases.json; воспроизводимый кейс валит
+// feedback-regression.test.ts до исправления. Отказ не роняет ночной замер.
+try {
+  const feedback = spawnSync('pnpm.cmd', ['femida:feedback'], {
+    cwd: root,
+    encoding: 'utf8',
+    timeout: 120_000,
+  })
+  const summary = (feedback.stdout ?? '')
+    .split('\n')
+    .find((line) => line.includes('[femida:feedback]'))
+  if (feedback.status === 0 && summary) {
+    appendFileSync(logPath, `- ${at} feedback: ${summary.trim()}\n`, 'utf8')
+    console.log(summary.trim())
+  } else {
+    appendFileSync(logPath, `- ${at} feedback: не отработала\n`, 'utf8')
+    console.log('feedback: не отработала')
+  }
+} catch {
+  appendFileSync(logPath, `- ${at} feedback: не отработала\n`, 'utf8')
+  console.log('feedback: не отработала')
+}
+
 // Шахта обучения (ADR-014): журнал неотвеченных вопросов → кандидаты в
 // выученный слой. Отказ шахты не роняет ночной замер; приём — человеком
 // через femida:learn, не ночью.

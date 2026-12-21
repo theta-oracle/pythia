@@ -101,6 +101,7 @@ pnpm bi:pilot      # скачать пилот BI из интернета: OWID 
 pnpm bi:sync       # материализовать REST-источники реестра BI в локальный SQLite-кэш
 pnpm bi:mcp        # MCP-сервер BI по stdio (JSON-RPC 2.0): bi_catalog, bi_ask, bi_query, bi_pulse
 pnpm bi:check      # проверка реестра BI перед подключением: валидатор, источники, вопросы (--registry, --questions)
+pnpm femida:feedback # «Ответ неверный» → минимальные регрессионные кейсы и отчёт (локальная БД)
 pnpm benchmark     # замер latency и rps (BENCH_LABEL, BENCH_BYPASS_CACHE=1)
 pnpm demo:resilience   # отказ источника → изоляция → размыкатель → выздоровление
 pnpm oracle:weekly     # сводка журнала вопросов за 7 дней и топ-20 молчаний → reports/femida/weekly.md (--days N, --out путь)
