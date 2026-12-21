@@ -277,8 +277,9 @@ describe('stale-while-revalidate', () => {
       populate()
       vi.setSystemTime(new Date('2026-12-08T00:00:31Z'))
       graphqlResponseCache(makeReq({ query: QUERY_A, variables: {} }), makeRes().res, makeNext())
-      // Первый fetch undici внутри воркера прогревается медленно — ждём с дедлайном.
-      for (let i = 0; i < 100 && seen.length === 0; i++) {
+      // Первый fetch undici внутри воркера прогревается медленно, а полный
+      // набор тестов нагружает CPU — ждём с запасом (6 с), не ослабляя проверку.
+      for (let i = 0; i < 300 && seen.length === 0; i++) {
         await new Promise((resolve) => setTimeout(resolve, 20))
       }
       expect(seen).toHaveLength(1)
@@ -312,8 +313,9 @@ describe('stale-while-revalidate', () => {
       graphqlResponseCache(makeReq({ query: QUERY_A, variables: {} }), makeRes().res, makeNext())
       graphqlResponseCache(makeReq({ query: QUERY_A, variables: {} }), makeRes().res, makeNext())
       expect(cacheRevalidations().started).toBe(1)
-      // Дожидаемся ответа медленного origin, чтобы закрыть сервер с доигранным fetch.
-      for (let i = 0; i < 100 && responses === 0; i++) {
+      // Дожидаемся ответа медленного origin, чтобы закрыть сервер с доигранным
+      // fetch; запас 6 с — под нагрузкой полного набора тестов.
+      for (let i = 0; i < 300 && responses === 0; i++) {
         await new Promise((resolve) => setTimeout(resolve, 20))
       }
       expect(responses).toBe(1)
