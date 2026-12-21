@@ -531,6 +531,16 @@ describe('BiService B2: RLS/CLS-политики', () => {
     expect(drill.columns.some((column) => column.id === 'region')).toBe(false)
     // Владелец политикой не ограничен.
     expect(service.query({ ...base, groupBy: 'region' }, ownerActor).status).toBe('answer')
+
+    // Каталог без входа и для наблюдателя не показывает скрытое измерение;
+    // владелец его видит.
+    expect(service.catalog().dimensions.some((dimension) => dimension.id === 'region')).toBe(false)
+    expect(
+      service.catalog(viewer.actor).dimensions.some((dimension) => dimension.id === 'region'),
+    ).toBe(false)
+    expect(
+      service.catalog(ownerActor).dimensions.some((dimension) => dimension.id === 'region'),
+    ).toBe(true)
   })
 })
 

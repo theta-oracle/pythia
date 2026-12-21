@@ -163,7 +163,7 @@ export function App() {
             <div className="footer__about">
               <p className="footer__lead">Оракул над данными</p>
               <p className="footer__note">
-                Все данные — через GraphQL API · 20 открытых источников
+                Все данные — через GraphQL API · {SOURCES.length} открытых источников
               </p>
             </div>
           </div>

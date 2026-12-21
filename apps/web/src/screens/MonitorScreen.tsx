@@ -165,7 +165,7 @@ export function MonitorScreen() {
               <span role="columnheader">Что даёт</span>
               <span role="columnheader">Статус</span>
               <span role="columnheader">Данные до</span>
-              <span role="columnheader">Обновлён</span>
+              <span role="columnheader">Последний сбор</span>
             </div>
             {sources.map((source) => (
               <div key={source.id} className="wtable__row wtable__row--sources" role="row">
@@ -184,8 +184,8 @@ export function MonitorScreen() {
             ))}
           </div>
           <p className="panel__note">
-            Свежесть и статус сбора по всем 20 источникам. Что даёт каждый и его лицензия — в
-            разделе <a href="#about/sources">«Источники и лицензии»</a>.
+            Свежесть и статус сбора по всем источникам. Что даёт каждый и его лицензия — в разделе{' '}
+            <a href="#about/sources">«Источники и лицензии»</a>.
           </p>
         </>
       )}

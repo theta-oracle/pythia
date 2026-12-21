@@ -552,7 +552,11 @@ function actorFromContext(context: BiResolverContext | undefined): BiActor {
 
 export const biResolvers = {
   Query: {
-    biCatalog: guarded(() => getBiService().catalog()),
+    biCatalog: guarded((_parent: unknown, _args: unknown, context?: BiResolverContext) => {
+      const service = getBiService()
+      const token = tokenFromContext(context)
+      return service.catalog(token == null ? undefined : service.resolveActor(token))
+    }),
     biQuery: guarded(
       (_parent: unknown, args: { input: GqlQueryInput }, context?: BiResolverContext) =>
         answerForGraphQL(

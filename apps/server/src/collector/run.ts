@@ -271,6 +271,9 @@ function scheduledOptions(collector: Collector): CollectOptions {
   return mode === 'fresh' ? fresh(new Date()) : {}
 }
 
+let lastSelfCheckAt = 0
+const SELF_CHECK_INTERVAL_MS = 15 * 60_000
+
 /**
  * Запускает сбор в фоне и сразу возвращает ответ для мутации collectNow.
  * Предохранитель не даёт запустить второй параллельный сбор. Кнопка собирает
@@ -291,8 +294,14 @@ export function startCollectionInBackground(options: { dueOnly?: boolean } = {})
   )
   void runCollection(options).finally(() => {
     collecting = false
-    // Цикл сбора завершён (плановый и полный) — движок проверяет себя в фоне.
-    void runSelfCheck(Date.now())
+    // Цикл сбора завершён — самопроверка не чаще раза в 15 минут: иначе на
+    // 20 источниках с разными интервалами она идёт почти непрерывно и
+    // конкурирует с живыми вопросами за CPU/БД.
+    const finishedAt = Date.now()
+    if (finishedAt - lastSelfCheckAt >= SELF_CHECK_INTERVAL_MS) {
+      lastSelfCheckAt = finishedAt
+      void runSelfCheck(finishedAt)
+    }
   })
   return { started: true, message: 'Сбор запущен' }
 }

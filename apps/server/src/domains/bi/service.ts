@@ -346,8 +346,38 @@ export class BiService {
     return this.loaded.definition
   }
 
-  catalog(): ReturnType<typeof biCatalogGraphQL> {
-    return biCatalogGraphQL(this.definition)
+  catalog(actor?: BiActor): ReturnType<typeof biCatalogGraphQL> {
+    const base = biCatalogGraphQL(this.definition)
+    const hidden = new Set<string>()
+    if (actor != null) {
+      for (const column of hiddenColumnsFor(this.definition, actor.role)) {
+        hidden.add(column)
+      }
+    } else if (this.authRequired()) {
+      // Без входа каталог не должен раскрывать скрытые политиками измерения.
+      for (const policy of this.definition.policies?.hiddenColumns ?? []) {
+        hidden.add(policy.column.toLowerCase())
+      }
+    }
+    if (hidden.size === 0) {
+      return base
+    }
+    const hiddenDimensions = new Set(
+      this.definition.dimensions
+        .filter((dimension) => hidden.has(dimension.column.toLowerCase()))
+        .map((dimension) => dimension.id),
+    )
+    if (hiddenDimensions.size === 0) {
+      return base
+    }
+    return {
+      ...base,
+      dimensions: base.dimensions.filter((dimension) => !hiddenDimensions.has(dimension.id)),
+      metrics: base.metrics.map((metric) => ({
+        ...metric,
+        dimensions: metric.dimensions.filter((id) => !hiddenDimensions.has(id)),
+      })),
+    }
   }
 
   adhocSqlEnabled(): boolean {

@@ -8,7 +8,6 @@ import {
   countOracleQuestions,
   getLastOracleCheckRun,
   getOracleChecks,
-  getOracleUnanswered,
   type OracleCheckRow,
 } from '../../db.js'
 
@@ -78,14 +77,5 @@ export const oracleHealthResolvers = {
       _parent: unknown,
       args: { limit?: number | null; onlyProblems?: boolean | null },
     ) => getOracleChecks(clampLimit(args.limit), args.onlyProblems === true).map(checkToGraphQL),
-    oracleUnanswered: (_parent: unknown, args: { limit?: number | null }) =>
-      getOracleUnanswered(clampLimit(args.limit)).map((row) => ({
-        askedAt: row.asked_at,
-        question: row.question,
-        outcome: row.outcome,
-        metric: row.metric,
-        confidence: row.confidence,
-        reason: row.reason,
-      })),
   },
 }

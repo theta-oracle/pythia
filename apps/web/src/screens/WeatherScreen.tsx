@@ -126,8 +126,8 @@ export function WeatherScreen() {
         <h1 className="screen__title">Погода · архив по часам</h1>
         <p className="screen__hint">
           {stats
-            ? `${formatCount(stats.observations, ['наблюдение', 'наблюдения', 'наблюдений'])} · 15 городов, с 2010 года`
-            : '15 городов, с 2010 года'}
+            ? `${formatCount(stats.observations, ['наблюдение', 'наблюдения', 'наблюдений'])} · по всем городам, с 2010 года`
+            : 'по всем городам, с 2010 года'}
         </p>
       </header>
 

@@ -117,8 +117,8 @@ export function AirScreen({ initialSearch = '' }: { initialSearch?: string }) {
         <h1 className="screen__title">Воздух · качество по часам</h1>
         <p className="screen__hint">
           {stats
-            ? `${formatCount(stats.observations, ['наблюдение', 'наблюдения', 'наблюдений'])} · 15 городов, с 2020 года`
-            : '15 городов, с 2020 года'}
+            ? `${formatCount(stats.observations, ['наблюдение', 'наблюдения', 'наблюдений'])} · по всем городам, с 2020 года`
+            : 'по всем городам, с 2020 года'}
         </p>
       </header>
 

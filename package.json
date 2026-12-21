@@ -20,6 +20,7 @@
     "smoke:api": "node scripts/smoke-api.mjs",
     "smoke:web": "node scripts/smoke-web.mjs",
     "benchmark": "node scripts/benchmark.mjs",
+    "benchmark:bi": "node scripts/benchmark-bi.mjs",
     "test": "pnpm run femida:build && vitest run",
     "seed": "pnpm --filter @pythia/server exec tsx src/db-seed.ts",
     "verify": "node scripts/verify.mjs",

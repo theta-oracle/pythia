@@ -12,8 +12,6 @@ export const oracleHealthTypeDefs = gql`
     oracleHealth: OracleHealth!
     "Строки журнала самопроверки от новых к старым; onlyProblems — без статуса ANSWER."
     oracleChecks(limit: Int = 50, onlyProblems: Boolean = false): [OracleCheck!]!
-    "Неотвеченные вопросы (исход не ANSWER) от новых к старым."
-    oracleUnanswered(limit: Int = 50): [OracleQuestion!]!
   }
 
   "Сводка последнего прогона самопроверки."
