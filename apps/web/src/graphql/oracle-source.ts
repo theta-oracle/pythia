@@ -211,7 +211,9 @@ export function frameEntities(
   // здесь и сейчас; у остальных — первое значение. Незнакомых значений не подставляем.
   const preferred =
     kind === 'LOCATION'
-      ? values.slice(0, 2).map((value) => value.value)
+      ? metric.sourceId === 'src-marine'
+        ? ['oslo', 'helsinki']
+        : values.slice(0, 2).map((value) => value.value)
       : kind === 'ECONOMY'
         ? metric.sourceId === 'src-eurostat'
           ? ['POL', 'DEU']

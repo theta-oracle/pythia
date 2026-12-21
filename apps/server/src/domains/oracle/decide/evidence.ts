@@ -169,7 +169,13 @@ const matchLevel = (token: string, entry: LexiconEntry, tokenTrigrams: Set<strin
   if (token.startsWith('биткоин')) {
     return 0
   }
-  if (keysMatch(wordKey(token), entry.key)) {
+  // Стем «волны/волна/волнение» — «олн», а «солнца» — «олнц»: keysMatch
+  // считает их одной основой. Разные первые буквы слов значат разный корень.
+  const tokenKey = wordKey(token)
+  if (
+    keysMatch(tokenKey, entry.key) &&
+    !(tokenKey.startsWith('олн') && entry.key.startsWith('олн') && token[0] !== entry.word[0])
+  ) {
     return 1
   }
   if (isOneTypo(token, entry.word)) {

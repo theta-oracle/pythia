@@ -166,6 +166,20 @@ export const SOURCES: readonly SourceEntry[] = [
       default: (await import('./screens/OracleSourceScreen')).OracleSourceScreen,
     }),
   },
+  {
+    id: 'marine',
+    label: 'Море',
+    load: async () => ({
+      default: (await import('./screens/OracleSourceScreen')).OracleSourceScreen,
+    }),
+  },
+  {
+    id: 'climate',
+    label: 'Климат',
+    load: async () => ({
+      default: (await import('./screens/OracleSourceScreen')).OracleSourceScreen,
+    }),
+  },
 ]
 
 /** Первый источник реестра — выбор по умолчанию. */

@@ -185,7 +185,13 @@ function canonicalTieAnswer(decided: Decided, descriptor: MetricDescriptor): Gat
   )
   const countSeries = (item: MetricDescriptor): boolean =>
     item.series?.value === '1' || /\bcount\s*\(/i.test(item.series?.value ?? '')
-  const familyRivals = family.filter((row) => row.id !== canonical.id)
+  const familyRivals = family.filter((row) => {
+    if (row.id === canonical.id) {
+      return false
+    }
+    const other = findMetric(row.id)
+    return other != null && sideAllows(other)
+  })
   const distinguishes = familyRivals.some((row) => {
     const other = findMetric(row.id)
     if (other == null) {

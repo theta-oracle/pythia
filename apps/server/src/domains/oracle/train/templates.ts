@@ -478,6 +478,33 @@ export const METRIC_SYNONYMS: Record<string, Array<[string, string]>> = {
     ['загрузки', 'загрузок'],
     ['установки', 'установок'],
   ],
+  'marine.wave_height': [
+    ['высота волн', 'высоты волн'],
+    ['волны', 'волн'],
+    ['волнение', 'волнения'],
+  ],
+  'marine.wave_period': [
+    ['период волн', 'периода волн'],
+    ['частота волн', 'частоты волн'],
+  ],
+  'marine.sea_temperature': [
+    ['температура моря', 'температуры моря'],
+    ['температура воды', 'температуры воды'],
+    ['температура морской воды', 'температуры морской воды'],
+  ],
+  'climate.temperature': [
+    ['климатическая температура', 'климатической температуры'],
+    ['климат', 'климата'],
+    ['климатическая проекция', 'климатической проекции'],
+  ],
+  'climate.temperature_max': [
+    ['климатический максимум', 'климатического максимума'],
+    ['максимальная температура по климату', 'максимальной температуры по климату'],
+  ],
+  'climate.precipitation': [
+    ['климатические осадки', 'климатических осадков'],
+    ['осадки по климату', 'осадков по климату'],
+  ],
   'weather.temperature': [
     ['температура', 'температуры'],
     ['тепло', 'тепла'],
@@ -904,6 +931,11 @@ const METRIC_HEADS: Record<string, Array<[string, boolean]>> = {
     ['показатель', true],
     ['уровень', true],
   ],
+  'climate.temperature': [
+    ['показатель', true],
+    ['уровень', true],
+  ],
+  'climate.precipitation': [['уровень', true]],
 }
 
 /** Разговорные слова показателя — для стиля 9 (тоже словарь генератора). */
@@ -938,6 +970,9 @@ const METRIC_COLLO: Record<string, string[]> = {
   'politics.petitions': ['петиции', 'обращения'],
   'politics.signatures': ['подписи', 'поддержка'],
   'pypi.downloads': ['скачивания', 'загрузки'],
+  'marine.wave_height': ['волны', 'волнение'],
+  'marine.sea_temperature': ['вода', 'море'],
+  'climate.temperature': ['климат', 'потепление'],
 }
 
 // ---------- Псевдонимы источников словами пользователя ----------
@@ -954,6 +989,8 @@ export const SOURCE_PHRASES: Record<string, string[]> = {
   'src-worldbank': ['по всемирному банку', 'всемирный банк:', 'по вб'],
   'src-spaceweather': ['по ноаа', 'ноаа:', 'по данным ноаа'],
   'src-pypi': ['по данным pypi', 'в pypi', 'по pypistats'],
+  'src-marine': ['по данным моря', 'на море', 'морская погода:'],
+  'src-climate': ['по климату', 'по климатической модели', 'климат:'],
   meta: ['в ядре:', 'система:', 'по данным ядра'],
 }
 
@@ -1615,6 +1652,10 @@ function colloAggregates(metricId: string): ReadonlySet<Aggregate> {
     'politics.petitions': ['count', 'top'],
     'politics.signatures': ['count', 'sum'],
     'pypi.downloads': ['sum', 'last', 'change', 'max'],
+    'marine.wave_height': ['last', 'max', 'avg'],
+    'marine.sea_temperature': ['last', 'avg', 'change'],
+    'climate.temperature': ['avg', 'last', 'max', 'change'],
+    'climate.precipitation': ['sum', 'avg', 'last'],
     'holidays.count': ['count'],
     'holidays.next': ['last'],
     'owid.nuclear_share': ['last'],

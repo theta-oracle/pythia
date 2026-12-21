@@ -71,6 +71,8 @@ export const SOURCE_TITLE_LABELS: Record<string, string> = {
   news: 'Новости',
   politics: 'Политика',
   pypi: 'Скачивания PyPI',
+  marine: 'Морские наблюдения',
+  climate: 'Климатические проекции',
 }
 
 /** Название источника по адресу: «forecast» → «Прогноз погоды»; незнакомое — как в адресе. */
@@ -109,6 +111,8 @@ const SOURCE_PURPOSE_LABELS: Record<string, string> = {
   news: 'Новости',
   politics: 'Петиции парламента',
   pypi: 'Скачивания пакетов Python',
+  marine: 'Волны и температура моря',
+  climate: 'Климатические проекции до 2050',
 }
 
 /** Коротко, что даёт источник: id реестра (`src-hn`) → «Истории и обсуждения». */

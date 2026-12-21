@@ -598,14 +598,14 @@ const seedHistory = db.transaction(() => {
       })
     }
   }
-  // weather. — архив с 2022-01-01; air. — с 2024-01-01.
+  // weather. — архив с 2010-01-01; air. — с 2020-01-01 (как константы корпуса).
   const insertWeatherOld = db.prepare(`
     INSERT OR REPLACE INTO weather_observations
       (location, observed_at, temperature, humidity, precipitation, wind_speed, weather_code)
     VALUES (@location, @observedAt, @temperature, @humidity, @precipitation, @windSpeed, @code)
   `)
   for (const location of WEATHER_CITIES) {
-    for (let year = 2022; year <= 2025; year += 1) {
+    for (let year = 2010; year <= 2025; year += 1) {
       insertWeatherOld.run({
         location,
         observedAt: `${year}-01-01T12:00:00Z`,
@@ -618,7 +618,7 @@ const seedHistory = db.transaction(() => {
     }
   }
   for (const location of AIR_CITIES) {
-    for (const year of [2024, 2025]) {
+    for (let year = 2020; year <= 2025; year += 1) {
       insertAir.run({
         location,
         observedAt: `${year}-01-01T12:00:00Z`,

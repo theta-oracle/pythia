@@ -117,8 +117,8 @@ export function AirScreen({ initialSearch = '' }: { initialSearch?: string }) {
         <h1 className="screen__title">Воздух · качество по часам</h1>
         <p className="screen__hint">
           {stats
-            ? `${formatCount(stats.observations, ['наблюдение', 'наблюдения', 'наблюдений'])} · 15 городов, с 2025 года`
-            : '15 городов, с 2025 года'}
+            ? `${formatCount(stats.observations, ['наблюдение', 'наблюдения', 'наблюдений'])} · 15 городов, с 2020 года`
+            : '15 городов, с 2020 года'}
         </p>
       </header>
 
@@ -148,7 +148,7 @@ export function AirScreen({ initialSearch = '' }: { initialSearch?: string }) {
             unit="ч"
           />
           <MetricCard
-            label={['Наблюдения', 'с 2025 года']}
+            label={['Наблюдения', 'с 2020 года']}
             value={numberFormat.format(stats.observations)}
           />
         </div>

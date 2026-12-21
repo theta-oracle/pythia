@@ -1,15 +1,18 @@
 /**
  * Пояса локаций и перевод «местного стенового» времени в UTC-метку.
  *
- * Часть рядов (погода, воздух, прогноз) хранит время как наивную стену города
- * (`2026-12-17T01:00` в Минске). Движку для окна периода нужна та же шкала:
- * сдвигаем «сейчас» на смещение пояса и считаем границы периода в местном
- * времени сущности. Здесь же — смещение пояса с учётом летнего времени.
+ * Часть рядов (погода, воздух, прогноз, море) хранит время как наивную стену
+ * города (`2026-12-17T01:00` в Минске). Движку для окна периода нужна та же
+ * шкала: сдвигаем «сейчас» на смещение пояса и считаем границы периода в
+ * местном времени сущности. Здесь же — смещение пояса с учётом летнего времени.
  */
 
-import { WEATHER } from '../collector/config.js'
+import { MARINE, WEATHER } from '../collector/config.js'
 
-const LOCATION_TIMEZONES = new Map(WEATHER.locations.map((place) => [place.name, place.timezone]))
+const LOCATION_TIMEZONES = new Map([
+  ...WEATHER.locations.map((place) => [place.name, place.timezone] as const),
+  ...MARINE.locations.map((place) => [place.name, place.timezone] as const),
+])
 
 const formatters = new Map<string, Intl.DateTimeFormat>()
 

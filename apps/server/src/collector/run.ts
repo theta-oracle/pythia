@@ -7,6 +7,7 @@ import {
   airFreshStartDate,
   AIR_QUALITY,
   CARBON,
+  CLIMATE,
   EARTHQUAKES,
   EUROSTAT,
   FX,
@@ -15,6 +16,8 @@ import {
   HACKER_NEWS,
   HOLIDAYS,
   MACRO,
+  MARINE,
+  marineFreshStartDate,
   NEWS,
   OSLO,
   OWID,
@@ -28,6 +31,7 @@ import {
 import { pickWindowMode, planTick, type CollectOptions, type SourceCadence } from './cadence.js'
 import { collectAirQuality } from './sources/air-quality.js'
 import { collectCarbon } from './sources/carbon.js'
+import { collectClimate } from './sources/climate.js'
 import { collectEarthquakes } from './sources/earthquakes.js'
 import { collectEurostat } from './sources/eurostat.js'
 import { collectForecast } from './sources/forecast.js'
@@ -35,6 +39,7 @@ import { collectFx } from './sources/fx.js'
 import { collectHackerNews } from './sources/hacker-news.js'
 import { collectHolidays } from './sources/holidays.js'
 import { collectMacro } from './sources/macro.js'
+import { collectMarine } from './sources/marine.js'
 import { collectOslo } from './sources/oslo.js'
 import { collectOwid } from './sources/owid.js'
 import { collectPageviews } from './sources/pageviews.js'
@@ -163,6 +168,16 @@ const COLLECTORS: Collector[] = [
     intervalMinutes: PYPI.intervalMinutes,
     run: () => collectPypi(),
   },
+  {
+    sourceId: 'src-marine',
+    intervalMinutes: MARINE.intervalMinutes,
+    run: (options) => collectMarine(options),
+  },
+  {
+    sourceId: 'src-climate',
+    intervalMinutes: CLIMATE.intervalMinutes,
+    run: () => collectClimate(),
+  },
 ]
 
 /**
@@ -176,6 +191,7 @@ const FRESH_OPTIONS: Record<string, (now: Date) => CollectOptions> = {
   'src-earthquakes': () => ({ days: EARTHQUAKES.freshDays }),
   'src-carbon': () => ({ days: CARBON.freshDays }),
   'src-fx': (now) => ({ startDate: fxFreshStartDate(now) }),
+  'src-marine': (now) => ({ startDate: marineFreshStartDate(now) }),
 }
 
 let collecting = false

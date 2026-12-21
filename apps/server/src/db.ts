@@ -381,6 +381,27 @@ const SCHEMA_SQL = `
   );
   CREATE INDEX IF NOT EXISTS idx_pypi_downloads_date ON pypi_downloads (date);
 
+  -- Море: часовые волны и температура поверхности моря у пяти городов Open-Meteo Marine.
+  CREATE TABLE IF NOT EXISTS marine_observations (
+    location         TEXT NOT NULL,
+    observed_at      TEXT NOT NULL,
+    wave_height      REAL,
+    wave_period      REAL,
+    wave_direction   REAL,
+    sea_temperature  REAL,
+    PRIMARY KEY (location, observed_at)
+  );
+
+  -- Климат: ежедневные климатические проекции Open-Meteo Climate по 15 городам.
+  CREATE TABLE IF NOT EXISTS climate_daily (
+    location        TEXT NOT NULL,
+    date            TEXT NOT NULL,
+    temperature_mean REAL,
+    temperature_max  REAL,
+    precipitation    REAL,
+    PRIMARY KEY (location, date)
+  );
+
   -- Минутный срез оракула: суммы по всем станциям каждого снимка.
   -- Ряды показателей Осло читают представление, а не таблицу.
   CREATE VIEW IF NOT EXISTS oslo_status_minutes AS
@@ -467,10 +488,12 @@ const SCHEMA_SQL = `
     ('src-sport', 'openfootball · Премьер-лига', 'OPEN_DATA'),
     ('src-news', 'Lenta.ru · новости', 'RSS'),
     ('src-politics', 'UK Parliament · петиции', 'REST'),
-    ('src-pypi', 'PyPI Stats · скачивания пакетов', 'REST');
+    ('src-pypi', 'PyPI Stats · скачивания пакетов', 'REST'),
+    ('src-marine', 'Open-Meteo · морские наблюдения', 'OPEN_API'),
+    ('src-climate', 'Open-Meteo · климатические проекции', 'OPEN_API');
 `
 
-const RECORD_COUNTS: Record<string, string> = {
+export const RECORD_COUNTS: Record<string, string> = {
   'src-weather': 'SELECT count(*) AS c FROM weather_observations',
   'src-hn': 'SELECT count(*) AS c FROM hn_stories',
   'src-wiki':
@@ -494,6 +517,8 @@ const RECORD_COUNTS: Record<string, string> = {
   'src-news': 'SELECT count(*) AS c FROM news_stories',
   'src-politics': 'SELECT count(*) AS c FROM politics_petitions',
   'src-pypi': 'SELECT count(*) AS c FROM pypi_downloads',
+  'src-marine': 'SELECT count(*) AS c FROM marine_observations',
+  'src-climate': 'SELECT count(*) AS c FROM climate_daily',
 }
 
 /**
@@ -555,6 +580,14 @@ export const SOURCE_LINKS: Record<string, { url: string; license: string }> = {
     url: 'https://pypistats.org/api/',
     license: 'Открытый API PyPI Stats (агрегированные данные скачиваний PyPI)',
   },
+  'src-marine': {
+    url: 'https://open-meteo.com/en/docs/marine-weather-api',
+    license: 'CC BY 4.0',
+  },
+  'src-climate': {
+    url: 'https://open-meteo.com/en/docs/climate-api',
+    license: 'CC BY 4.0',
+  },
 }
 
 /**
@@ -602,6 +635,8 @@ const DATA_UNTIL_SQL: Record<string, string> = {
   'src-news': 'SELECT max(published_at) AS v FROM news_stories',
   'src-politics': 'SELECT max(created_at) AS v FROM politics_petitions',
   'src-pypi': 'SELECT max(date) AS v FROM pypi_downloads',
+  'src-marine': 'SELECT max(observed_at) AS v FROM marine_observations',
+  'src-climate': 'SELECT max(date) AS v FROM climate_daily',
 }
 
 /** «Данные до»: время самой поздней записи источника; null — нет данных или нет маппинга. */
@@ -829,6 +864,8 @@ export const SOURCE_ORDER: readonly string[] = [
   'src-news',
   'src-politics',
   'src-pypi',
+  'src-marine',
+  'src-climate',
 ]
 
 function orderSources<T extends { id: string }>(rows: readonly T[]): T[] {

@@ -2,7 +2,7 @@
   "name": "pythia",
   "version": "0.1.1",
   "private": true,
-  "description": "Pythia — оракул над данными: GraphQL-шлюз Federation над 17 открытыми источниками и детерминированный движок «вопрос → число»",
+  "description": "Pythia — оракул над данными: GraphQL-шлюз Federation над 20 открытыми источниками и детерминированный движок «вопрос → число»",
   "type": "module",
   "packageManager": "pnpm@12.23.0",
   "engines": {

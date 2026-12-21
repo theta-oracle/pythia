@@ -812,7 +812,8 @@ async function runOracleCrossCheck() {
     'src-hn': 'SELECT count(*) AS c FROM hn_stories',
     'src-weather': 'SELECT count(*) AS c FROM weather_observations',
     'src-air': 'SELECT count(*) AS c FROM air_observations',
-    'src-wiki': 'SELECT count(*) AS c FROM wiki_pageviews',
+    'src-wiki':
+      'SELECT (SELECT count(*) FROM wiki_pageviews) + (SELECT count(*) FROM wiki_top_articles) AS c',
     'src-earthquakes': 'SELECT count(*) AS c FROM quake_events',
     'src-carbon':
       'SELECT (SELECT count(*) FROM carbon_intervals) + (SELECT count(*) FROM carbon_generation) AS c',
@@ -821,8 +822,18 @@ async function runOracleCrossCheck() {
       'SELECT (SELECT count(*) FROM forecast_days) + (SELECT count(*) FROM forecast_hours) AS c',
     'src-worldbank': 'SELECT count(*) AS c FROM macro_values',
     'src-spaceweather':
-      'SELECT (SELECT count(*) FROM kp_index) + (SELECT count(*) FROM solar_wind) AS c',
+      'SELECT (SELECT count(*) FROM kp_index) + (SELECT count(*) FROM solar_wind) + (SELECT count(*) FROM sunspot_number) AS c',
+    'src-holidays': 'SELECT count(*) AS c FROM holiday_days',
+    'src-owid': 'SELECT count(*) AS c FROM owid_values',
+    'src-eurostat': 'SELECT count(*) AS c FROM eurostat_values',
+    'src-oslo': 'SELECT count(*) AS c FROM oslo_station_status',
+    'src-sport':
+      'SELECT (SELECT count(*) FROM sport_matches) + (SELECT count(*) FROM sport_team_games) AS c',
+    'src-news': 'SELECT count(*) AS c FROM news_stories',
+    'src-politics': 'SELECT count(*) AS c FROM politics_petitions',
     'src-pypi': 'SELECT count(*) AS c FROM pypi_downloads',
+    'src-marine': 'SELECT count(*) AS c FROM marine_observations',
+    'src-climate': 'SELECT count(*) AS c FROM climate_daily',
   }
   const recordsExpectOf = () => {
     let total = 0

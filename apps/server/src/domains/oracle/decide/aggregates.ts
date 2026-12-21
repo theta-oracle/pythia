@@ -541,6 +541,7 @@ export function scanAggregates(
       'популярнее',
       'востребованнее',
       'чаще',
+      'спокойнее',
     ]
     if (
       comparative.includes(tokens[i]?.word ?? '') &&

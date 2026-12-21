@@ -1179,6 +1179,55 @@ export function decide(
       metric = { ...metric, choice: snowTarget }
     }
   }
+  // Климатические проекции: слова «климат / климатический» выбирают нужный
+  // показатель семейства — осадки, пик или среднюю температуру; без них
+  // «осадки» остаются архивом, а «температура» — погодой (канон семейства).
+  const climateWord =
+    question.tokens.some((token) => token.word.startsWith('климат') || token.word === 'climate') ||
+    aliasSources.has('src-climate')
+  const climatePeakWord =
+    question.tokens.some((token) =>
+      ['пик', 'максим', 'жарч', 'жарк', 'экстремальн'].some((stem) => token.word.startsWith(stem)),
+    ) ||
+    (question.tokens.some((token) => token.word === 'самый') &&
+      question.tokens.some(
+        (token) => token.word.startsWith('тепл') || token.word.startsWith('жарк'),
+      ))
+  const climatePrecipWord = question.tokens.some((token) =>
+    ['осадк', 'дожд', 'ливн', 'снег', 'морос', 'влаг', 'увлажн'].some((stem) =>
+      token.word.startsWith(stem),
+    ),
+  )
+  const climateNormWord = question.tokens.some(
+    (token) => token.word.startsWith('норм') || token.word.startsWith('обычн'),
+  )
+  if (
+    climateWord &&
+    !climateNormWord &&
+    ['climate.', 'weather.', 'forecast.', 'marine.'].some((prefix) =>
+      metric.choice.startsWith(prefix),
+    )
+  ) {
+    const explicitCue = climatePrecipWord || climatePeakWord
+    const climateTarget = climatePrecipWord
+      ? 'climate.precipitation'
+      : climatePeakWord
+        ? 'climate.temperature_max'
+        : metric.choice.startsWith('weather.') ||
+            metric.choice.startsWith('forecast.') ||
+            metric.choice.startsWith('marine.')
+          ? 'climate.temperature'
+          : null
+    if (climateTarget != null && findMetric(climateTarget) != null) {
+      if (metric.choice !== climateTarget) {
+        metric = { ...metric, choice: climateTarget }
+      }
+      familySwapped = true
+    } else if (explicitCue) {
+      // «В каком городе климатический пик…» уже выбрал пик — снимаем ничью.
+      familySwapped = true
+    }
+  }
   // «Зелёность» и «зелёное окно» — углеродоёмкость и её прогноз (16-й круг);
   // «зелёная энергия» остаётся долей возобновляемых (проверка точности).
   const greenCanonWord =
@@ -2403,6 +2452,16 @@ export function decide(
   ) {
     unknownEntity = null
   }
+  // «Осло» — псевдоним источника велосипедов, но для морского ряда это
+  // прибрежный город: не неизвестное место, сущность ставится после выбора.
+  if (
+    unknownEntity != null &&
+    metric.choice.startsWith('marine.') &&
+    unknownEntity.kind === 'location' &&
+    unknownEntity.words.every((raw) => ['осло', 'oslo'].includes(raw.toLowerCase()))
+  ) {
+    unknownEntity = null
+  }
   // Агрегат Всемирного банка («Европейский союз», «Весь мир») — не страна:
   // значение помечено `aggregate` и сущностью не узнаётся — честный отказ.
   // Агрегат Всемирного банка ищется по всему вопросу: слово-код внутри
@@ -2791,15 +2850,13 @@ export function decide(
       return 'value'
     }
     // «Когда … пик / сильнее всего / больше всего» — значение и время момента,
-    // не рейтинг стран (12 круг).
+    // не рейтинг стран (12 круг). «В каком городе пик температуры выше всего» —
+    // рейтинг городов: слово «пик» в названии показателя не делает вопрос моментом.
     if (
       scan.rank > 0 &&
       (scan.when ||
         question.tokens.some(
-          (token) =>
-            token.word === 'пик' ||
-            token.word.startsWith('пришёлся') ||
-            token.word.startsWith('пришлся'),
+          (token) => token.word.startsWith('пришёлся') || token.word.startsWith('пришлся'),
         ))
     ) {
       return 'value'
@@ -3712,6 +3769,7 @@ export function decide(
                 'быстрее',
                 'медленнее',
                 'популярнее',
+                'спокойнее',
               ].includes(prev))
           )
         }) || question.tokens.some((token) => token.word.startsWith('главн'))
@@ -4118,6 +4176,16 @@ export function decide(
   }
 
   const bestDescriptor = metric.choice === NOT_MENTIONED ? null : findMetric(metric.choice)
+  // Осло — псевдоним источника велосипедов вне словаря мест погоды; для
+  // морского ряда город узнан после выбора показателя (пять прибрежных точек).
+  if (
+    bestDescriptor?.sourceId === 'src-marine' &&
+    question.tokens.some((token) => token.word === 'осло' || token.word === 'oslo') &&
+    (groupedEntities.location?.length ?? 0) === 0
+  ) {
+    groupedEntities.location = ['oslo']
+    entityLabels.push({ kind: 'location', label: 'Осло' })
+  }
   const ms = Math.round((performance.now() - started) * 100) / 100
 
   const decided: Decided = {

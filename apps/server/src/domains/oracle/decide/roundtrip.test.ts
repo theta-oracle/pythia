@@ -508,6 +508,11 @@ function generateCases(): GeneratedCase[] {
       // счёт; «сейчас» — значение; сегодня и без периода — по умолчанию.
       // Подпись, называющая действие («Максимальная температура»), задаёт его.
       const defaultAggregate = (periodCase: PeriodCase): Aggregate => {
+        // Климатический пик — дневной максимум; «пик» в подписи для решателя
+        // такое же явное действие максимума, как «максимальная» ниже.
+        if (descriptor.id === 'climate.temperature_max' && descriptor.supports.includes('max')) {
+          return 'max'
+        }
         if (periodCase.impliesLast && descriptor.supports.includes('last')) {
           return 'last'
         }

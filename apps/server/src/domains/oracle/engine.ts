@@ -841,6 +841,8 @@ const SOURCE_HREF: Record<string, string> = {
   'src-news': '#source/news',
   'src-politics': '#source/politics',
   'src-pypi': '#source/pypi',
+  'src-marine': '#source/marine',
+  'src-climate': '#source/climate',
   meta: '#sources',
 }
 

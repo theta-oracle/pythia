@@ -408,17 +408,31 @@ export const SERIES_STARTS: Array<{
   },
   {
     prefix: 'weather.',
-    year: 2022,
+    year: 2010,
     table: 'weather_observations',
     column: 'observed_at',
-    source: 'min(observed_at)=2022-01-01',
+    source: 'min(observed_at)=2010-01-01',
   },
   {
     prefix: 'air.',
-    year: 2024,
+    year: 2020,
     table: 'air_observations',
     column: 'observed_at',
-    source: 'min(observed_at)=2024-01-01',
+    source: 'min(observed_at)=2020-01-01',
+  },
+  {
+    prefix: 'marine.',
+    year: 2021,
+    table: 'marine_observations',
+    column: 'observed_at',
+    source: 'min(observed_at)=2021-10-01',
+  },
+  {
+    prefix: 'climate.',
+    year: 2025,
+    table: 'climate_daily',
+    column: 'date',
+    source: 'min(date)=2025-01-01',
   },
 ]
 
@@ -428,7 +442,7 @@ const CURRENT_YEAR = new Date().getFullYear()
 /**
  * Период действительно недоступен показателю? Правила честных ловушек:
  * прогноз — за горизонтом описателя; погода и воздух — наблюдения, будущее
- * вне архива и годы до начала ряда (погода с 2022, воздух с 2024) — тоже;
+ * вне архива и годы до начала ряда (погода с 2010, воздух с 2020) — тоже;
  * остальные — раньше начала ряда из базы. Внутри данных ловушки нет.
  */
 export function isTrapPeriodUnavailable(metricId: string, period: Period): boolean {

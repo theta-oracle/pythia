@@ -126,8 +126,8 @@ export function WeatherScreen() {
         <h1 className="screen__title">Погода · архив по часам</h1>
         <p className="screen__hint">
           {stats
-            ? `${formatCount(stats.observations, ['наблюдение', 'наблюдения', 'наблюдений'])} · 15 городов, с 2022 года`
-            : '15 городов, с 2022 года'}
+            ? `${formatCount(stats.observations, ['наблюдение', 'наблюдения', 'наблюдений'])} · 15 городов, с 2010 года`
+            : '15 городов, с 2010 года'}
         </p>
       </header>
 
@@ -161,7 +161,7 @@ export function WeatherScreen() {
             unit={stats.totalPrecipitation == null ? undefined : 'мм'}
           />
           <MetricCard
-            label={['Наблюдения', 'с 2022 года']}
+            label={['Наблюдения', 'с 2010 года']}
             value={numberFormat.format(stats.observations)}
           />
         </div>

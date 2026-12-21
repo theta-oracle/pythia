@@ -4,7 +4,7 @@
  * обычными count-запросами и отдаётся в готовом виде.
  */
 
-import { getDb, SOURCE_ORDER, getDataUntil } from '../../db.js'
+import { getDb, RECORD_COUNTS, SOURCE_ORDER, getDataUntil } from '../../db.js'
 import { nowMs as clockNow } from '../../clock.js'
 import { metricCatalog } from './catalog.js'
 import { formatRu } from '../insight.js'
@@ -13,27 +13,9 @@ import { periodRange } from './period.js'
 import type { Frame, MetricDescriptor, OracleAnswer } from './catalog.js'
 
 /**
- * Сколько записей в таблице каждого источника — те же запросы, что в db.ts.
- * Реестр источников живёт в таблице sources (растёт вместе с Pythia), поэтому
- * перебор идёт по нему, а не по этому словарю; новый источник получает счётчик
- * одной записью сюда и строку в db.ts.
+ * Счётчики записей — из единого реестра `db.ts` (RECORD_COUNTS): meta.records
+ * и витрина источников считают одни и те же таблицы, без расхождений.
  */
-const RECORD_COUNTS: Record<string, string> = {
-  'src-hn': 'SELECT count(*) AS c FROM hn_stories',
-  'src-weather': 'SELECT count(*) AS c FROM weather_observations',
-  'src-air': 'SELECT count(*) AS c FROM air_observations',
-  'src-wiki': 'SELECT count(*) AS c FROM wiki_pageviews',
-  'src-earthquakes': 'SELECT count(*) AS c FROM quake_events',
-  'src-carbon':
-    'SELECT (SELECT count(*) FROM carbon_intervals) + (SELECT count(*) FROM carbon_generation) AS c',
-  'src-fx': 'SELECT count(*) AS c FROM fx_rates',
-  'src-forecast':
-    'SELECT (SELECT count(*) FROM forecast_days) + (SELECT count(*) FROM forecast_hours) AS c',
-  'src-worldbank': 'SELECT count(*) AS c FROM macro_values',
-  'src-spaceweather':
-    'SELECT (SELECT count(*) FROM kp_index) + (SELECT count(*) FROM solar_wind) AS c',
-  'src-pypi': 'SELECT count(*) AS c FROM pypi_downloads',
-}
 
 const NOW: MetricDescriptor['defaultPeriod'] = { kind: 'now' }
 

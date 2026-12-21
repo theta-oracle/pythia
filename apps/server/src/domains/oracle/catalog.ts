@@ -14,6 +14,8 @@ import { hnMetrics } from '../hn/metrics.js'
 import { wikiMetrics } from '../wiki/metrics.js'
 import { geoMetrics } from '../geo/metrics.js'
 import { energyMetrics } from '../energy/metrics.js'
+import { marineMetrics } from '../marine/metrics.js'
+import { climateMetrics } from '../climate/metrics.js'
 import { financeMetrics } from '../finance/metrics.js'
 import { forecastMetrics } from '../forecast/metrics.js'
 import { macroMetrics } from '../macro/metrics.js'
@@ -130,12 +132,24 @@ const LOCATION_IN: Record<string, string> = {
   helsinki: 'Хельсинки',
 }
 
+// Локации — те же пятнадцать городов, что у коллектора (WEATHER.locations):
+// значение и подпись приходят из конфига, основы названий — для узнавания
+// в вопросе («в Варшаве», «в Риге») — рядом, по идентификатору.
 const LOCATION_VALUES: EntityValue[] = WEATHER.locations.map((location) => ({
   value: location.name,
   label: location.label,
   aliases: [LOCATION_STEMS[location.name] ?? location.label.toLowerCase(), location.name],
   inLabel: LOCATION_IN[location.name],
 }))
+
+// Осло — прибрежный город моря вне 15 городов погоды: сущность принимается
+// только рамкой морского источника и показывается в каталоге для интерфейса.
+const MARINE_OSLO_VALUE: EntityValue = {
+  value: 'oslo',
+  label: 'Осло',
+  aliases: ['осло', 'oslo'],
+  inLabel: 'Осло',
+}
 
 // Валюты — 30 кодов Frankfurter в хранилище плюс база евро; подписи — именительный падеж.
 const CURRENCY_VALUES: EntityValue[] = [
@@ -331,6 +345,8 @@ const metricList: MetricDescriptor[] = [
   ...newsMetrics,
   ...politicsMetrics,
   ...pypiMetrics,
+  ...marineMetrics,
+  ...climateMetrics,
   ...metaMetrics,
 ]
 
@@ -406,7 +422,13 @@ export function resolveExplicit(
   }
   const registry = ENTITY_VALUES[kind]
   return requested.map((raw) => {
-    const found = registry.find((entry) => matchEntity(entry, raw))
+    const found =
+      registry.find((entry) => matchEntity(entry, raw)) ??
+      (kind === 'location' &&
+      descriptor.sourceId === 'src-marine' &&
+      matchEntity(MARINE_OSLO_VALUE, raw)
+        ? MARINE_OSLO_VALUE
+        : undefined)
     if (!found) {
       throw new EntityResolveError(kind, raw)
     }
@@ -504,7 +526,11 @@ export function catalogForGraphQL(): {
   }))
   const entities = (Object.keys(ENTITY_VALUES) as EntityKind[])
     .filter((kind) => ENTITY_VALUES[kind].length > 0)
-    .map((kind) => ({ kind: kind.toUpperCase(), values: ENTITY_VALUES[kind] }))
+    .map((kind) => ({
+      kind: kind.toUpperCase(),
+      values:
+        kind === 'location' ? [...ENTITY_VALUES[kind], MARINE_OSLO_VALUE] : ENTITY_VALUES[kind],
+    }))
   return { metrics, entities, examples: ORACLE_EXAMPLES }
 }
 

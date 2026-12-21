@@ -21,6 +21,7 @@ export const STOP_WORDS: ReadonlySet<string> = new Set([
   'из',
   'от',
   'до',
+  'между',
   'у',
   'к',
   'и',
@@ -1012,6 +1013,8 @@ export const SOURCE_ALIASES: Readonly<Record<string, ReadonlyArray<string>>> = {
   'src-eurostat': ['евростат', 'eurostat'],
   'src-owid': ['owid', 'оуид'],
   'src-pypi': ['pypi', 'pypistats', 'пайпи'],
+  'src-marine': ['marine'],
+  'src-climate': ['climate'],
 }
 
 /** Слово вида сущности для перечислений «какая валюта / какой город». */

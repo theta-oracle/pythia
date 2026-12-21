@@ -61,6 +61,12 @@ const EXPECTED_IDS = [
   'politics.petitions',
   'politics.signatures',
   'pypi.downloads',
+  'marine.wave_height',
+  'marine.wave_period',
+  'marine.sea_temperature',
+  'climate.temperature',
+  'climate.temperature_max',
+  'climate.precipitation',
   'meta.records',
   'meta.insights',
   'meta.last_run',
@@ -111,8 +117,8 @@ function aboutWords(about: string): Set<string> {
 }
 
 describe('каталог показателей оракула', () => {
-  it('каталог собран: ровно 49 показателей и все идентификаторы из задания', () => {
-    expect(metricCatalog).toHaveLength(56)
+  it('каталог собран: ровно 62 показателя и все идентификаторы из задания', () => {
+    expect(metricCatalog).toHaveLength(62)
     expect([...metricCatalog].map((descriptor) => descriptor.id).sort()).toEqual(
       [...EXPECTED_IDS].sort(),
     )
@@ -324,14 +330,13 @@ describe('каталог показателей оракула', () => {
     const answer = await answerFrame({
       metric: 'weather.temperature',
       aggregate: 'avg',
-      period: { kind: 'lastDays', days: 4000 },
+      period: { kind: 'lastDays', days: 9000 },
       entities: { location: ['minsk'] },
       mode: 'value',
       direction: null,
     })
-    // архив погоды короткий: окно на десять лет целиком до первой строки —
-    // редкое окно (половина покрыта) с заполнением past_days больше не
-    // воспроизводится живыми данными, честность проверяем на пустом окне
+    // архив погоды начинается с 2010 года: окно длиннее 24 лет целиком до
+    // первой строки — редкое окно (часть покрыта); честность проверяем на пустом окне
     expect(answer.status).toBe('unknown')
     expect(answer.reason).toContain('данных нет')
     // причина называет границу данных источника — «данные источника заканчиваются …»
@@ -343,7 +348,7 @@ describe('каталог показателей оракула', () => {
     const answer = await answerFrame({
       metric: 'weather.wind',
       aggregate: 'max',
-      period: { kind: 'lastDays', days: 4000 },
+      period: { kind: 'lastDays', days: 9000 },
       entities: { location: ['minsk'] },
       mode: 'value',
       direction: null,

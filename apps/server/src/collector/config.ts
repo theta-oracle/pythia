@@ -105,8 +105,8 @@ export const WEATHER = {
       timezone: 'Europe/Helsinki',
     },
   ],
-  /** Глубина истории: часовой архив с 2022-01-01 (~650 тыс. строк на 15 городов). */
-  startDate: '2022-01-01',
+  /** Глубина истории: часовой архив с 2010-01-01 (~1,9 млн строк на 15 городов). */
+  startDate: '2010-01-01',
   /** Раз в 6 часов: архив с лагом, окно большое и меняется редко. */
   intervalMinutes: 360,
   /** Свежее окно планового прогона: последние 30 суток архива. */
@@ -198,17 +198,17 @@ export const WIKI_TOP = {
 export const AIR_QUALITY = {
   /** Те же 15 городов, что у погоды: воздух — по всем локациям прогноза. */
   locations: WEATHER.locations,
-  /** Глубина истории: с 2025-01-01 (на 15 городов ~175 тыс. строк). */
-  startDate: '2025-01-01',
-  chunkDays: 90,
+  /** Глубина истории: с 2020-01-01 (на 15 городов ~930 тыс. строк). */
+  startDate: '2020-01-01',
+  chunkDays: 365,
   hourly: ['pm10', 'pm2_5', 'european_aqi'] as const,
   /** Раз в час. */
   intervalMinutes: 60,
   /** Свежее окно планового сбора: последние 3 суток. */
   freshDays: 3,
-  /** Кусок дозагрузки истории — 90 суток (ответ небольшой). */
-  historyChunkDays: 90,
-  /** Кусков за прогон дозагрузки (всего ~30 кусков на четыре новых города). */
+  /** Кусок дозагрузки истории — год (ответ небольшой). */
+  historyChunkDays: 365,
+  /** Кусков за прогон дозагрузки. */
   historyChunksPerRun: 16,
   /** Вежливый темп Open-Meteo AQ: пауза не меньше секунды между запросами. */
   historyPauseMs: 1_100,
@@ -226,6 +226,88 @@ export function airEndDate(now: Date = new Date()): string {
 /** Начало свежего окна воздуха: локальная дата freshDays суток назад. */
 export function airFreshStartDate(now: Date = new Date()): string {
   return localIsoDate(new Date(now.getTime() - AIR_QUALITY.freshDays * DAY_MS))
+}
+
+export const MARINE = {
+  /** Open-Meteo Marine API: волны и температура поверхности моря у пяти городов. */
+  apiBase: 'https://marine-api.open-meteo.com/v1/marine',
+  locations: [
+    {
+      name: 'oslo',
+      label: 'Осло',
+      latitude: 59.55,
+      longitude: 10.55,
+      timezone: 'Europe/Oslo',
+    },
+    {
+      name: 'helsinki',
+      label: 'Хельсинки',
+      latitude: 59.95,
+      longitude: 24.95,
+      timezone: 'Europe/Helsinki',
+    },
+    {
+      name: 'stockholm',
+      label: 'Стокгольм',
+      latitude: 59.05,
+      longitude: 18.65,
+      timezone: 'Europe/Stockholm',
+    },
+    {
+      name: 'riga',
+      label: 'Рига',
+      latitude: 57.03,
+      longitude: 24.02,
+      timezone: 'Europe/Riga',
+    },
+    {
+      name: 'tallinn',
+      label: 'Таллин',
+      latitude: 59.44,
+      longitude: 24.75,
+      timezone: 'Europe/Tallinn',
+    },
+  ],
+  hourly: ['wave_height', 'wave_period', 'wave_direction', 'sea_surface_temperature'] as const,
+  /** Глубина истории: с 2020-01-01 (Open-Meteo Marine отдаёт модельный ряд с 2020). */
+  startDate: '2020-01-01',
+  /** Свежее окно планового сбора: последние 3 суток. */
+  freshDays: 3,
+  /** Раз в 6 часов: модельный ряд у моря обновляется поставщиком. */
+  intervalMinutes: 360,
+  /** Вежливый темп Open-Meteo: пауза не меньше секунды между городами. */
+  requestPauseMs: 1_100,
+}
+
+/** Конец окна моря: вчерашняя локальная дата — последний полный час. */
+export function marineEndDate(now: Date = new Date()): string {
+  return localIsoDate(new Date(now.getTime() - DAY_MS))
+}
+
+/** Начало свежего окна моря: локальная дата freshDays суток назад. */
+export function marineFreshStartDate(now: Date = new Date()): string {
+  return localIsoDate(new Date(now.getTime() - MARINE.freshDays * DAY_MS))
+}
+
+export const CLIMATE = {
+  /** Open-Meteo Climate API: климатические проекции по 15 городам до 2050 года. */
+  apiBase: 'https://climate-api.open-meteo.com/v1/climate',
+  locations: WEATHER.locations,
+  /** Одна климатическая модель — детерминированный ежедневный ряд. */
+  model: 'EC_Earth3P_HR',
+  daily: ['temperature_2m_mean', 'temperature_2m_max', 'precipitation_sum'] as const,
+  /** Горизонт климатической проекции. */
+  startDate: '2025-01-01',
+  endDate: '2050-12-31',
+  /** Признак полной загрузки города: ряд доходит до 2050-01-01 (дальше модель пуста). */
+  coverageEnd: '2050-01-01',
+  /** Раз в сутки: климатические проекции меняются редко. */
+  intervalMinutes: 1440,
+  /**
+   * Вежливый темп Open-Meteo Climate: проекция считается дольше, а API
+   * ограничивает частоту строже — пауза 20 секунд (не чаще 3 запросов в минуту).
+   */
+  requestPauseMs: 20_000,
 }
 
 export const EARTHQUAKES = {

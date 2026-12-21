@@ -121,6 +121,8 @@ const weatherMetricList: MetricDescriptor[] = [
     worse: null,
     change: 'percent',
     kind: 'series',
+    // Канон архива: «осадки» без климатических/прогнозных слов — архив.
+    canonical: true,
     // Значение часа — накопление миллиметров: окно суммируется (ADR-015).
     accumulate: true,
     granularity: 'hour',
