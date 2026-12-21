@@ -51,6 +51,9 @@ export type Period =
 
 export type AnswerMode = 'value' | 'rank' | 'compare'
 
+/** Производное действие над значениями сущностей сравнения. */
+export type Derivation = 'diff' | 'ratio' | 'sum' | 'avg'
+
 /** Направление для рейтинга по изменению: вверх — самые выросшие, вниз — самые упавшие. */
 export type Direction = 'up' | 'down' | null
 
@@ -63,6 +66,8 @@ export interface Frame {
   mode: AnswerMode
   /** Для rank по change: up — сверху самые выросшие (по умолчанию), down — самые упавшие. */
   direction: Direction
+  /** Производное сравнение двух сущностей: разница, отношение, сумма или среднее. */
+  derive?: Derivation
 }
 
 /** Строка сравнения для mode rank/compare и ответов по нескольким сущностям. */

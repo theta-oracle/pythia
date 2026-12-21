@@ -153,6 +153,7 @@ export function canonicalFrame(frame: Frame): Frame {
     entities,
     mode: frame.mode,
     direction: frame.direction,
+    ...(frame.derive == null ? {} : { derive: frame.derive }),
   }
 }
 
@@ -436,6 +437,16 @@ function parseStoredFrame(value: unknown): Frame | null {
   if (value.direction != null && value.direction !== 'up' && value.direction !== 'down') {
     return null
   }
+  const derive = value.derive
+  if (
+    derive != null &&
+    derive !== 'diff' &&
+    derive !== 'ratio' &&
+    derive !== 'sum' &&
+    derive !== 'avg'
+  ) {
+    return null
+  }
   const direction = value.direction ?? null
   return canonicalFrame({
     metric: value.metric,
@@ -444,6 +455,7 @@ function parseStoredFrame(value: unknown): Frame | null {
     entities,
     mode: value.mode as Frame['mode'],
     direction,
+    ...(derive == null ? {} : { derive }),
   })
 }
 

@@ -18,7 +18,15 @@ export const ORACLE_MCP_SERVER_INFO = { name: 'pythia-oracle', version: '0.1.1' 
 export const ORACLE_MCP_MAX_LINE = 64 * 1024
 const SUPPORTED_PROTOCOL_VERSIONS = new Set(['2025-06-18', '2025-03-26', '2024-11-05'])
 
-const FRAME_KEYS = ['metric', 'aggregate', 'period', 'entities', 'mode', 'direction'] as const
+const FRAME_KEYS = [
+  'metric',
+  'aggregate',
+  'period',
+  'entities',
+  'mode',
+  'direction',
+  'derive',
+] as const
 const FRAME_PERIOD_KEYS = ['kind', 'days', 'year', 'month', 'weekday'] as const
 const FRAME_PERIOD_KINDS = new Set([
   'NOW',
@@ -93,7 +101,7 @@ class OracleMcpInputError extends Error {
 const FRAME_SCHEMA: Record<string, unknown> = {
   type: 'object',
   description:
-    'Рамка из ответа oracle_ask (frame) или её ручная сборка: metric, aggregate, period { kind, days, year, month, weekday }, entities { location, currency, country, economy, fuel, project, package, topic, team }, mode, direction.',
+    'Рамка из ответа oracle_ask (frame) или её ручная сборка: metric, aggregate, period { kind, days, year, month, weekday }, entities { location, currency, country, economy, fuel, project, package, topic, team }, mode, direction и необязательное производное сравнение derive (DIFF, RATIO, SUM, AVG).',
   properties: {
     metric: { type: 'string', description: 'id показателя из oracle_catalog' },
     aggregate: { type: 'string', description: 'действие из supports, например LAST, AVG, CHANGE' },
@@ -107,6 +115,10 @@ const FRAME_SCHEMA: Record<string, unknown> = {
     },
     mode: { type: 'string', description: 'value | rank | compare (по умолчанию value)' },
     direction: { type: ['string', 'null'], description: 'up | down | null' },
+    derive: {
+      type: ['string', 'null'],
+      description: 'Производное сравнение: DIFF | RATIO | SUM | AVG (необязательно)',
+    },
   },
   required: ['metric', 'aggregate', 'period'],
 }
@@ -220,6 +232,14 @@ function parseFrame(raw: unknown, field: string): FrameInput {
     (typeof raw.direction !== 'string' || !['UP', 'DOWN'].includes(raw.direction))
   ) {
     throw new OracleMcpInputError(`Поле «${field}.direction» должно быть UP, DOWN или null`)
+  }
+  if (
+    raw.derive != null &&
+    (typeof raw.derive !== 'string' || !['DIFF', 'RATIO', 'SUM', 'AVG'].includes(raw.derive))
+  ) {
+    throw new OracleMcpInputError(
+      `Поле «${field}.derive» должно быть DIFF, RATIO, SUM, AVG или null`,
+    )
   }
   if (typeof raw.period.kind !== 'string' || !FRAME_PERIOD_KINDS.has(raw.period.kind)) {
     throw new OracleMcpInputError(

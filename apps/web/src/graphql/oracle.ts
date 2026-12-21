@@ -42,6 +42,7 @@ export interface OracleFrame {
   entities: OracleEntities
   mode: string
   direction: 'UP' | 'DOWN' | null
+  derive?: string | null
 }
 
 /**
@@ -55,6 +56,7 @@ export interface OracleFrameInput {
   entities: OracleEntities
   mode: string
   direction: 'UP' | 'DOWN' | null
+  derive?: string | null
 }
 
 /** Строка списка ответа: по строке на сущность. */
@@ -139,6 +141,7 @@ export const ORACLE_ASK_QUERY: TypedDocumentNode<OracleAskData, OracleAskVariabl
         }
         mode
         direction
+        derive
       }
       answer {
         status
@@ -182,6 +185,7 @@ export const ORACLE_ASK_QUERY: TypedDocumentNode<OracleAskData, OracleAskVariabl
           }
           mode
           direction
+          derive
         }
       }
     }
@@ -308,6 +312,7 @@ export function frameToInput(frame: OracleFrame): OracleFrameInput {
     entities: { ...frame.entities },
     mode: frame.mode,
     direction: frame.direction,
+    ...(frame.derive == null ? {} : { derive: frame.derive }),
   })
 }
 

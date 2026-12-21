@@ -77,6 +77,12 @@ describe('frameToInput', () => {
     expect(frameToInput(FRAME)).toEqual(FRAME)
   })
 
+  it('переносит derive производного сравнения и не добавляет поле без него', () => {
+    const withDerive = frameToInput({ ...FRAME, derive: 'DIFF' })
+    expect(withDerive.derive).toBe('DIFF')
+    expect(frameToInput(FRAME)).not.toHaveProperty('derive')
+  })
+
   it('убирает __typename — служебные поля кэша Apollo не входят во входные типы', () => {
     const cached = {
       ...FRAME,

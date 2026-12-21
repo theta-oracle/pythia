@@ -11,7 +11,14 @@ import { answerFrame, suggestEntities } from './engine.js'
 import { applyFollowUp } from './followup.js'
 import type { GateAlternative } from './decide/gates.js'
 import { passGates } from './decide/gates.js'
-import { decide, type DecisionJson, type Decided, type DecideAux } from './decide/decide.js'
+import {
+  decide,
+  type DecisionJson,
+  type Decided,
+  type DecideAux,
+  UNDERSTOOD_AGGREGATE,
+} from './decide/decide.js'
+import { resolveFrameIntent } from './derive.js'
 import { primeMorphology } from './decide/morph.js'
 import { FEATURES } from './decide/params.js'
 import { semanticEvidenceFor } from './decide/semantic.js'
@@ -32,6 +39,7 @@ export interface AskingFrame {
   entities: Record<EntityKind, string[]>
   mode: string
   direction: 'UP' | 'DOWN' | null
+  derive: string | null
 }
 
 export interface AskingAnswer extends Omit<OracleAnswer, 'status'> {
@@ -109,6 +117,7 @@ function frameToGraphQL(frame: Frame): AskingFrame {
     entities,
     mode: frame.mode.toUpperCase(),
     direction: frame.direction == null ? null : frame.direction === 'down' ? 'DOWN' : 'UP',
+    derive: frame.derive == null ? null : frame.derive.toUpperCase(),
   }
 }
 
@@ -173,6 +182,46 @@ export async function resolveAsk(
   const gate = passGates(decided)
   const decisionJson = decided.toDecisionJson() satisfies DecisionJson
   const decision = JSON.stringify(decisionJson)
+
+  // Производные сравнения и сравнение любого показателя с двумя сущностями:
+  // уточняем рамку после ворот (сами ворота и калибровка не меняются).
+  const intent = resolveFrameIntent(question, decided, gate)
+  if (intent != null) {
+    const answer = await answerFrame(intent.frame)
+    // Для производного расчёта прежнее слово действия («минимум», «сравнение»)
+    // в «Понято» было бы ложным — оставляем сущности и период, добавляем суть.
+    const aggregateWords = new Set(Object.values(UNDERSTOOD_AGGREGATE))
+    const baseUnderstood =
+      intent.frame.derive == null
+        ? [...gate.understood]
+        : gate.understood.filter((part) => !aggregateWords.has(part))
+    const understood =
+      intent.understood.length > 0 && !baseUnderstood.includes(intent.understood)
+        ? [...baseUnderstood, intent.understood]
+        : baseUnderstood
+    if (answer.status === 'unknown') {
+      return {
+        outcome: 'REFUSE',
+        understood,
+        answer: null,
+        reason: answer.reason ?? 'данных для расчёта нет',
+        known: gate.known,
+        alternatives: [],
+        frame: frameToGraphQL(intent.frame),
+        decision,
+      }
+    }
+    return {
+      outcome: 'ANSWER',
+      understood,
+      answer: { ...answer, status: 'ANSWER' },
+      reason: null,
+      known: [],
+      alternatives: [],
+      frame: frameToGraphQL(intent.frame),
+      decision,
+    }
+  }
 
   // Звено 3 ADR-012, режим подтверждения: модель отвечает только тогда, когда
   // независимо выбрала тот же показатель, что и правила. На вопросах-ловушках

@@ -24,6 +24,7 @@ import {
   isPeriodWord,
   isStopWord,
   isTopicBoundary,
+  isTopicDictionaryPhrase,
   isVerbLike,
 } from './dicts.js'
 import { lemmaOf, morphParseOf, nounCaseOf, posOf, type MorphInfo } from './morph.js'
@@ -1064,16 +1065,23 @@ export function extractTopic(
       const words: string[] = []
       for (let j = start; j < Math.min(start + 4, tokens.length); j += 1) {
         const next = tokens[j]
+        if (next == null) {
+          break
+        }
+        // Словарная тема (одно слово или фраза «квантовые вычисления»,
+        // «электромобили») важнее эвристик границы: иначе окончание «-или»
+        // или знакомое слово рвали тему до перевода.
+        const dictionaryTopic = isTopicDictionaryPhrase([...words, next.word])
         // Граница темы: слово-рамка, слово периода или действия, знакомое
         // слово. «Про X вышло за неделю» — тема ровно X. Глагол первым
         // словом темы не бывает («про набрали» — темы нет).
         if (
-          next == null ||
-          isTopicBoundary(next.word) ||
-          isVerbLike(next.word) ||
-          // Знакомое слово рвёт тему; у явного маркера («по тема история»)
-          // первое слово темы знакомым быть может (16-й круг).
-          (matchesKnown(next, knownWords) && !(marker.words.length > 1 && j === start))
+          !dictionaryTopic &&
+          (isTopicBoundary(next.word) ||
+            isVerbLike(next.word) ||
+            // Знакомое слово рвёт тему; у явного маркера («по тема история»)
+            // первое слово темы знакомым быть может (16-й круг).
+            (matchesKnown(next, knownWords) && !(marker.words.length > 1 && j === start)))
         ) {
           break
         }

@@ -1874,6 +1874,112 @@ function scalarAnswer(
   }
 }
 
+/**
+ * Производный ответ: разница, отношение, сумма или среднее значений сущностей,
+ * посчитанных той же рамкой. Числа берутся из `core.v` до форматирования, чтобы
+ * арифметика не зависела от разрядности и обозначений единиц.
+ */
+function derivedAnswer(
+  descriptor: MetricDescriptor,
+  frame: Frame,
+  nowMs: number,
+  rows: ReadonlyArray<{ job: EntityJob; core: Core }>,
+): OracleAnswer {
+  const kind = frame.derive!
+  const suffix =
+    kind === 'diff'
+      ? 'разница'
+      : kind === 'ratio'
+        ? 'отношение'
+        : kind === 'sum'
+          ? 'сумма'
+          : 'среднее'
+  const unknown = (reason: string): OracleAnswer => ({
+    status: 'unknown',
+    value: '',
+    label: `${descriptor.label}: ${suffix}`,
+    detail: '',
+    meta: metaLine(descriptor.sourceId),
+    href: hrefOf(descriptor.sourceId),
+    reason,
+  })
+  const needExactlyTwo = kind === 'diff' || kind === 'ratio'
+  if (
+    rows.length < 2 ||
+    (needExactlyTwo && rows.length !== 2) ||
+    descriptor.valueKind === 'localTime'
+  ) {
+    return unknown(
+      kind === 'diff' || kind === 'ratio'
+        ? 'для производного расчёта нужны ровно две сущности одного вида'
+        : 'для производного расчёта нужно не меньше двух сущностей одного вида',
+    )
+  }
+  const values = rows.map((row) => row.core.v)
+  if (values.some((value) => value == null || !Number.isFinite(value))) {
+    return unknown('производный расчёт возможен только для числовых значений')
+  }
+  const numbers = values as number[]
+  const period = periodPhrase(frame.period, frame.aggregate, nowMs)
+  const base = `${period.length > 0 ? `${period}: ` : ''}${rows
+    .map((row) => `${row.job.ref.label} — ${formatUnitValue(descriptor, row.core.v!)}`)
+    .join(', ')}`
+  const maxValue = Math.max(...numbers)
+  const minValue = Math.min(...numbers)
+  const higher = rows[numbers.indexOf(maxValue)]!
+  const lower = rows[numbers.indexOf(minValue)]!
+  let value: string
+  let unit: string | undefined
+  let detail: string
+  if (kind === 'diff') {
+    const magnitude = Math.abs(numbers[0]! - numbers[1]!)
+    if (descriptor.unit === '%') {
+      value = formatRu(magnitude, 1)
+      unit = 'п.п.'
+    } else {
+      value = formatMetricValue(descriptor, magnitude)
+      unit = descriptor.unit
+    }
+    const unitText = unit == null ? '' : ` ${unit}`
+    detail = `${base}; разница — ${value}${unitText}${
+      magnitude < 1e-9 ? ', значения равны' : `, больше у «${higher.job.ref.label}»`
+    }`
+  } else if (kind === 'ratio') {
+    if (minValue <= 0) {
+      return unknown('отношение определено только для положительных значений')
+    }
+    const ratio = maxValue / minValue
+    const rounded =
+      Math.abs(ratio - Math.round(ratio)) < 0.005
+        ? Math.round(ratio)
+        : ratio >= 10
+          ? Number(ratio.toFixed(1))
+          : Number(ratio.toFixed(2))
+    value = formatRu(rounded, rounded >= 10 ? 1 : 2)
+    unit = Math.abs(rounded - 1) < 1e-9 ? 'раз' : 'раза'
+    detail = `${base}; ${higher.job.ref.label} в ${value} ${unit} больше, чем ${lower.job.ref.label}`
+  } else if (kind === 'sum') {
+    const sum = numbers.reduce((total, value) => total + value, 0)
+    value = formatMetricValue(descriptor, sum)
+    unit = descriptor.unit
+    detail = `${base}; сумма — ${value}${unit == null ? '' : ` ${unit}`}`
+  } else {
+    const mean = numbers.reduce((total, value) => total + value, 0) / numbers.length
+    value = formatMetricValue(descriptor, mean)
+    unit = descriptor.unit
+    detail = `${base}; среднее — ${value}${unit == null ? '' : ` ${unit}`}`
+  }
+  return {
+    status: 'answer',
+    value,
+    unit,
+    label: `${descriptor.label}: ${suffix}`,
+    detail,
+    meta: metaLine(descriptor.sourceId),
+    href: hrefOf(descriptor.sourceId),
+  }
+}
+
 /** Существительные видов сущностей для списков: «29 валют», «9 видов топлива». */
 const KIND_NOUN: Record<EntityKind, [string, string, string]> = {
   location: ['город', 'города', 'городов'],
@@ -2441,6 +2547,9 @@ export async function answerFrame(frame: Frame): Promise<OracleAnswer> {
         href: hrefOf(descriptor.sourceId),
         reason: firstReason ?? emptyReason(descriptor.sourceId, utcRange, nowMs),
       }
+    }
+    if (frame.derive != null) {
+      return derivedAnswer(descriptor, frame, rows[0]!.nowMs, rows)
     }
     if (list && rows.length > 1) {
       return listAnswer(descriptor, frame.aggregate, frame, nowMs, rows)

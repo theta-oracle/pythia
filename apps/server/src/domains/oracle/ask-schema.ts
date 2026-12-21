@@ -56,6 +56,8 @@ export const askTypeDefs = gql`
     mode: OracleMode!
     "Направление рейтинга по изменению; null — не задано."
     direction: OracleDirection
+    "Производное действие над двумя сущностями; null — обычный ответ."
+    derive: OracleDerivation
   }
 
   "Сущности рамки по видам."

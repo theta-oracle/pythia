@@ -28,6 +28,7 @@ export interface FrameInput {
   entities?: Partial<Record<string, string[]>> | null
   mode?: string | null
   direction?: string | null
+  derive?: string | null
 }
 
 const PERIOD_KINDS: Record<string, Period['kind']> = {
@@ -97,6 +98,9 @@ export function frameFromInput(input: FrameInput): Frame {
     mode: (input.mode == null ? 'value' : input.mode.toLowerCase()) as AnswerMode,
     direction:
       input.direction == null ? null : input.direction.toLowerCase() === 'down' ? 'down' : 'up',
+    ...(input.derive == null
+      ? {}
+      : { derive: input.derive.toLowerCase() as Frame['derive'] & string }),
   }
 }
 

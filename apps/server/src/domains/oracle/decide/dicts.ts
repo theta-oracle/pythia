@@ -587,6 +587,74 @@ export const TOPIC_TRANSLATION: Readonly<Record<string, string>> = {
   нвидиа: 'nvidia',
   интел: 'intel',
   самсунг: 'samsung',
+  // 2026-12-21: расширенный словарь тем ленты — экономика, политика, климат,
+  // энергетика, космос, наука, медиа и технологии; падежи покрываются основой
+  // (`wordKey`), многословные фразы — по основам слов.
+  выборы: 'election',
+  выборах: 'election',
+  выборов: 'election',
+  санкции: 'sanctions',
+  санкций: 'sanctions',
+  санкциям: 'sanctions',
+  война: 'war',
+  войны: 'war',
+  войне: 'war',
+  войну: 'war',
+  конфликт: 'conflict',
+  конфликта: 'conflict',
+  климат: 'climate',
+  климата: 'climate',
+  климатический: 'climate',
+  энергетика: 'energy',
+  энергетики: 'energy',
+  энергия: 'energy',
+  энергии: 'energy',
+  экономика: 'economy',
+  экономики: 'economy',
+  экономике: 'economy',
+  инфляция: 'inflation',
+  инфляции: 'inflation',
+  торговля: 'trade',
+  торговли: 'trade',
+  тарифы: 'tariffs',
+  тарифов: 'tariffs',
+  космос: 'space',
+  космоса: 'space',
+  космический: 'space',
+  наука: 'science',
+  науки: 'science',
+  медицина: 'health',
+  медицины: 'health',
+  здоровье: 'health',
+  футбол: 'football',
+  футбола: 'football',
+  кино: 'movie',
+  фильм: 'movie',
+  фильмы: 'movie',
+  'машинное обучение': 'machine learning',
+  'квантовые вычисления': 'quantum computing',
+  кибербезопасность: 'cybersecurity',
+  взлом: 'cyberattack',
+  утечка: 'leak',
+  электромобиль: 'electric vehicles',
+  электромобили: 'electric vehicles',
+  автопилот: 'self-driving',
+  блокчейн: 'blockchain',
+  робототехника: 'robotics',
+  биотехнологии: 'biotech',
+  'солнечная энергия': 'solar energy',
+  ветроэнергетика: 'wind power',
+  'атомная энергетика': 'nuclear power',
+  нефть: 'oil',
+  углерод: 'carbon',
+  интернет: 'internet',
+  соцсети: 'social media',
+  'социальные сети': 'social media',
+  смартфон: 'smartphone',
+  смартфоны: 'smartphone',
+  компьютеры: 'computer',
+  разработчики: 'developer',
+  'утечки данных': 'data breach',
 }
 
 /** Тема в поисковом написании: по основе слова («крипту» ← «крипта»); null — как сказано. */
@@ -635,6 +703,28 @@ export function translateTopic(text: string): string | null {
   const translated = words.map((word) => translateWord(word) ?? word)
   const changed = translated.some((word, index) => word !== words[index])
   return changed ? translated.join(' ') : null
+}
+
+/** Фраза (1–4 слова) есть в словаре тем: узнаётся по основам слов, как `translateTopic`. */
+export function isTopicDictionaryPhrase(words: readonly string[]): boolean {
+  if (words.length === 0 || words.length > 4) {
+    return false
+  }
+  const lower = words.map((word) => word.toLowerCase()).join(' ')
+  if (TOPIC_TRANSLATION[lower] != null) {
+    return true
+  }
+  const keys = words.map(wordKey)
+  for (const dict of Object.keys(TOPIC_TRANSLATION)) {
+    const dictWords = dict.split(/\s+/).filter(Boolean)
+    if (
+      dictWords.length === words.length &&
+      dictWords.every((dictWord, index) => wordKey(dictWord) === keys[index])
+    ) {
+      return true
+    }
+  }
+  return false
 }
 
 /**

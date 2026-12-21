@@ -110,6 +110,7 @@ export function encodeShareFrame(frame: FrameInput): string {
           : frame.direction.toLowerCase() === 'up'
             ? 'UP'
             : null,
+    ...(frame.derive == null ? {} : { derive: frame.derive.toUpperCase() }),
   }
   return Buffer.from(JSON.stringify(source), 'utf8').toString('base64url')
 }
@@ -118,7 +119,16 @@ function normalizeShareFrame(value: unknown): FrameInput | null {
   if (!isRecord(value)) {
     return null
   }
-  const { metric, aggregate, period, entities, mode, direction } = value
+  const { metric, aggregate, period, entities, mode, direction, derive } = value
+  if (
+    derive != null &&
+    derive !== 'DIFF' &&
+    derive !== 'RATIO' &&
+    derive !== 'SUM' &&
+    derive !== 'AVG'
+  ) {
+    return null
+  }
   if (typeof metric !== 'string' || metric.length === 0 || metric.length > 80) {
     return null
   }
@@ -171,6 +181,7 @@ function normalizeShareFrame(value: unknown): FrameInput | null {
     },
     mode,
     direction,
+    ...(derive == null ? {} : { derive }),
   }
 }
 
