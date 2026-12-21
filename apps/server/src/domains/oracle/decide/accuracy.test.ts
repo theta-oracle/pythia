@@ -174,6 +174,25 @@ describe('точность: лучшее время и тема ленты', () 
       topic: ['bitcoin'],
     })
   })
+
+  it('тема с именем переводится с учётом падежа: «Илона Маска» → elon musk', () => {
+    for (const question of [
+      'Сколько новостей было про Илона Маска',
+      'Сколько новостей про Илона Маска за неделю',
+      'Сколько новостей про Илону Маску',
+    ]) {
+      const gate = passGates(decide(question))
+      expect(gate.outcome, question).toBe('answer')
+      expect(gate.frame?.metric, question).toBe('hn.stories')
+      expect(gate.frame?.entities, question).toEqual({ topic: ['elon musk'] })
+    }
+    for (const question of [
+      'Сколько новостей было про Трампа',
+      'Сколько новостей было про Дональда Трампа',
+    ]) {
+      expect(passGates(decide(question)).frame?.entities, question).toEqual({ topic: ['trump'] })
+    }
+  })
 })
 
 describe('пятый круг: обход ограничения и точечные ошибки', () => {

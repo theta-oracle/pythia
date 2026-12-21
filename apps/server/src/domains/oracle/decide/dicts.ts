@@ -552,6 +552,41 @@ export const TOPIC_TRANSLATION: Readonly<Record<string, string>> = {
   стартапы: 'startup',
   дизайн: 'design',
   роботы: 'robotics',
+  // Имена и компании в ленте почти всегда по-английски: без перевода
+  // «сколько новостей про Илона Маска» искало «илона маска» в английских
+  // заголовках и отвечало ложным нулём. Фразы сравниваются по основам слов
+  // ниже, поэтому одна запись покрывает падежи («Илона Маска», «Илону Маску»).
+  'илон маск': 'elon musk',
+  'дональд трамп': 'trump',
+  'джо байден': 'biden',
+  'владимир путин': 'putin',
+  'вольдемар зеленский': 'zelensky',
+  'сэм альтман': 'altman',
+  'марк цукерберг': 'zuckerberg',
+  'джефф безос': 'bezos',
+  'билл гейтс': 'bill gates',
+  трамп: 'trump',
+  байден: 'biden',
+  путин: 'putin',
+  зеленский: 'zelensky',
+  альтман: 'altman',
+  цукерберг: 'zuckerberg',
+  безос: 'bezos',
+  гугл: 'google',
+  эппл: 'apple',
+  майкрософт: 'microsoft',
+  амазон: 'amazon',
+  тесла: 'tesla',
+  спейсикс: 'spacex',
+  старлинк: 'starlink',
+  чатгпт: 'chatgpt',
+  линукс: 'linux',
+  виндовс: 'windows',
+  айфон: 'iphone',
+  андроид: 'android',
+  нвидиа: 'nvidia',
+  интел: 'intel',
+  самсунг: 'samsung',
 }
 
 /** Тема в поисковом написании: по основе слова («крипту» ← «крипта»); null — как сказано. */
@@ -564,6 +599,20 @@ export function translateTopic(text: string): string | null {
   const words = lower.split(/\s+/).filter(Boolean)
   if (words.length === 0) {
     return null
+  }
+  // Многословные фразы словаря — по основам слов: падеж не мешает
+  // («илона маска» ← «илон маск» → elon musk).
+  if (words.length >= 2) {
+    const keys = words.map(wordKey)
+    for (const [dict, translated] of Object.entries(TOPIC_TRANSLATION)) {
+      const dictWords = dict.split(/\s+/).filter(Boolean)
+      if (
+        dictWords.length === words.length &&
+        dictWords.every((dictWord, index) => wordKey(dictWord) === keys[index])
+      ) {
+        return translated
+      }
+    }
   }
   // Словарь сравнивается по основам: падежное окончание не мешает
   // («про крипту» → crypto, «постов про ИИ» → ai).
