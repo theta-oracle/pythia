@@ -1461,10 +1461,10 @@ img {
   font: 400 19px/1.2 var(--font);
 }
 
-.ask__input:focus-visible {
-  outline: 2px solid var(--acc);
-  outline-offset: 2px;
-  border-radius: 8px;
+.ask__input:focus {
+  /* Фокус показывает пилюля целиком (.ask__field:focus-within):
+     внутренняя прямоугольная рамка поля давала двойной контур. */
+  outline: none;
 }
 
 .ask__input::placeholder {
