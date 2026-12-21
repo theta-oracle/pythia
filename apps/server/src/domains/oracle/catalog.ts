@@ -170,7 +170,11 @@ const CURRENCY_VALUES: EntityValue[] = [
   { value: 'DKK', label: 'датская крона', aliases: ['датск крон', 'dkk'] },
   { value: 'ISK', label: 'исландская крона', aliases: ['исланд крон', 'isk'] },
   { value: 'TRY', label: 'турецкая лира', aliases: ['лир', 'try'] },
-  { value: 'RON', label: 'румынский лей', aliases: ['лей', 'ron'] },
+  {
+    value: 'RON',
+    label: 'румынский лей',
+    aliases: ['лей', 'лея', 'леи', 'леев', 'леем', 'лею', 'лее', 'ron'],
+  },
   { value: 'BGN', label: 'болгарский лев', aliases: ['лев', 'bgn'] },
   { value: 'HUF', label: 'венгерский форинт', aliases: ['форинт', 'huf'] },
   { value: 'INR', label: 'индийская рупия', aliases: ['рупи', 'inr'] },

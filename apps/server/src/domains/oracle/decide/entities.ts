@@ -803,7 +803,11 @@ export function findEntities(
       }
       const entry = registry[bestIndex]
       if (entry != null) {
-        found.push({ kind, value: entry.value, label: entry.label, index: i })
+        // Второе слово той же сущности («румынского» + «лея» → один RON)
+        // забирается как объяснённое, но значение не дублируется в списке.
+        if (!found.some((entity) => entity.kind === kind && entity.value === entry.value)) {
+          found.push({ kind, value: entry.value, label: entry.label, index: i })
+        }
         kindConsumed.add(i)
         anyKindConsumed.add(i)
       }

@@ -3909,22 +3909,10 @@ export function decide(
     if (metric.choice !== finalTempTarget && findMetric(finalTempTarget) != null) {
       metric = { ...metric, choice: finalTempTarget }
     }
-  }
-
-  // Финальная фиксация семейства прогноза температуры (12 круг): «днём» —
-  // максимум, «ночью / минимум» — минимум, иначе почасовая температура.
-  if (
-    ['forecast.temperature', 'forecast.temperature_max', 'forecast.temperature_min'].includes(
-      metric.choice,
-    )
-  ) {
-    const finalTempTarget = dayTempWord
-      ? 'forecast.temperature_max'
-      : nightTempWord
-        ? 'forecast.temperature_min'
-        : 'forecast.temperature'
-    if (metric.choice !== finalTempTarget && findMetric(finalTempTarget) != null) {
-      metric = { ...metric, choice: finalTempTarget }
+    // Различающее слово («максимум / днём / ночью») снимает ничью семейства:
+    // иначе ворота канонической ничьей уведут рамку назад к почасовой.
+    if (finalTempTarget !== 'forecast.temperature') {
+      familySwapped = true
     }
   }
   // Финальная фиксация (микро-круг 3): «самый грязный момент по энергии» —

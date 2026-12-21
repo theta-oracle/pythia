@@ -47,7 +47,8 @@ export const sportMetrics: MetricDescriptor[] = [
     id: 'sport.goals',
     sourceId: 'src-sport',
     label: 'Голы команд',
-    about: 'голы команд АПЛ: забитые мячи по команде, результативность атаки, гол за матч',
+    about:
+      'голы команд АПЛ: забитые мячи по команде, результативность атаки, гол за матч, забил, забила, забили, забитый гол, забитые голы',
     entityKind: 'team',
     entityOptional: true,
     supports: ['count', 'sum', 'avg', 'max', 'change'],
@@ -72,7 +73,8 @@ export const sportMetrics: MetricDescriptor[] = [
     id: 'sport.conceded',
     sourceId: 'src-sport',
     label: 'Пропущенные мячи',
-    about: 'пропущенные мячи команд АПЛ: пропускает чаще, оборона, надёжность защиты',
+    about:
+      'пропущенные мячи команд АПЛ: пропускает чаще, оборона, надёжность защиты, пропущенные голы, пропущенный гол, пропущенные мячи, пропустил, пропустила, пропустили, пропустит',
     entityKind: 'team',
     entityOptional: true,
     supports: ['count', 'sum', 'avg', 'max', 'min', 'change'],
