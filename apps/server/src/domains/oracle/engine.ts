@@ -840,6 +840,7 @@ const SOURCE_HREF: Record<string, string> = {
   'src-sport': '#source/sport',
   'src-news': '#source/news',
   'src-politics': '#source/politics',
+  'src-pypi': '#source/pypi',
   meta: '#sources',
 }
 
@@ -950,6 +951,7 @@ const KIND_ASK: Record<EntityKind, string> = {
   economy: 'страну',
   fuel: 'вид топлива',
   project: 'проект',
+  package: 'пакет',
   topic: 'тему',
   team: 'команду',
 }
@@ -961,6 +963,7 @@ const PREFERRED_VALUES: Partial<Record<EntityKind, string[]>> = {
   country: ['japan', 'indonesia', 'chile'],
   currency: ['USD', 'CHF', 'GBP'],
   fuel: ['gas', 'coal', 'wind'],
+  package: ['requests', 'numpy', 'pandas'],
 }
 
 /**
@@ -1084,8 +1087,12 @@ export function rankOrderWord(
   aggregate: Aggregate,
   worse: MetricDescriptor['worse'],
   direction: Direction,
+  currency = true,
 ): string {
   if (mode === 'rank' && aggregate === 'change') {
+    if (!currency) {
+      return direction === 'down' ? 'по снижению' : 'по росту'
+    }
     return direction === 'down' ? 'по падению к евро' : 'по росту к евро'
   }
   if (mode === 'rank' && aggregate === 'max') {
@@ -1256,8 +1263,7 @@ async function computeCore(
   })
 
   switch (aggregate) {
-    case 'last':
-    case 'compare': {
+    case 'last': {
       const points = pointsFor(descriptor, range, job)
       const last = lastOf(points)
       if (last == null) {
@@ -1271,6 +1277,19 @@ async function computeCore(
           ? (coverageSpan(points) ?? undefined)
           : undefined
       return finish({ v: last.v, t: last.t, coverage }, points)
+    }
+    case 'compare': {
+      const points = pointsFor(descriptor, range, job)
+      const last = lastOf(points)
+      if (last == null) {
+        return { ok: false, reason: emptyReason(descriptor.sourceId, range, nowMs) }
+      }
+      // Накапливаемый ряд за период сравнивается суммой окна (скачивания,
+      // просмотры), а не только последним днём: «сравни скачивания за месяц».
+      if (descriptor.accumulate === true) {
+        return finish({ v: sumOf(points), t: last.t }, points)
+      }
+      return finish({ v: last.v, t: last.t }, points)
     }
     case 'avg': {
       const points = pointsFor(descriptor, range, job)
@@ -1820,6 +1839,7 @@ const KIND_NOUN: Record<EntityKind, [string, string, string]> = {
   economy: ['экономика', 'экономики', 'экономик'],
   fuel: ['вид топлива', 'вида топлива', 'видов топлива'],
   project: ['проект', 'проекта', 'проектов'],
+  package: ['пакет', 'пакета', 'пакетов'],
   topic: ['значение', 'значения', 'значений'],
   team: ['команда', 'команды', 'команд'],
 }
@@ -1832,6 +1852,7 @@ const KIND_EACH: Record<EntityKind, string> = {
   economy: 'по одной на каждую экономику',
   fuel: 'по одному на каждый вид топлива',
   project: 'по одному на каждый проект',
+  package: 'по одному на каждый пакет',
   topic: 'по одному на каждую тему',
   team: 'по одной на каждую команду',
 }
@@ -1879,7 +1900,13 @@ function listAnswer(
   const titleBit = main.core.title != null ? `, «${humanTitle(descriptor, main.core.title)}»` : ''
 
   if (frame.mode === 'rank') {
-    const orderWord = rankOrderWord(frame.mode, aggregate, descriptor.worse, frame.direction)
+    const orderWord = rankOrderWord(
+      frame.mode,
+      aggregate,
+      descriptor.worse,
+      frame.direction,
+      descriptor.entityKind === 'currency',
+    )
     const valueWithUnit = `${formatted.value}${formatted.unit == null ? '' : ` ${formatted.unit}`}`
     return {
       status: 'answer',

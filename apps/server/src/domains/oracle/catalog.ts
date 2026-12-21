@@ -24,6 +24,7 @@ import { eurostatMetrics } from '../eurostat/metrics.js'
 import { osloMetrics } from '../oslo/metrics.js'
 import { newsMetrics } from '../news/metrics.js'
 import { politicsMetrics } from '../politics/metrics.js'
+import { pypiMetrics, PYPI_PACKAGES } from '../pypi/metrics.js'
 import { sportMetrics } from '../sport/metrics.js'
 import { SPORT_TEAMS } from '../sport/teams.js'
 import { MACRO_COUNTRIES } from '../macro/countries.js'
@@ -295,6 +296,8 @@ export const ENTITY_VALUES: Record<EntityKind, EntityValue[]> = {
   country: COUNTRY_VALUES,
   fuel: FUEL_VALUES,
   project: PROJECT_VALUES,
+  // Пакеты Python с PyPI: имя пакета и разговорные варианты.
+  package: PYPI_PACKAGES,
   // Экономики по классификации Всемирного банка — коды ISO 3 с русскими названиями.
   economy: Object.values(MACRO_COUNTRIES).map((entry) =>
     WORLD_BANK_AGGREGATES.has(entry.value) ? { ...entry, aggregate: true } : entry,
@@ -327,6 +330,7 @@ const metricList: MetricDescriptor[] = [
   ...sportMetrics,
   ...newsMetrics,
   ...politicsMetrics,
+  ...pypiMetrics,
   ...metaMetrics,
 ]
 
@@ -358,6 +362,7 @@ const KIND_WORD: Record<EntityKind, string> = {
   economy: 'страны',
   fuel: 'вида топлива',
   project: 'проекта',
+  package: 'пакета',
   topic: 'темы',
   team: 'команды',
 }

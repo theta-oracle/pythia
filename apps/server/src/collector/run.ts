@@ -20,6 +20,7 @@ import {
   OWID,
   PAGEVIEWS,
   POLITICS,
+  PYPI,
   SPACE_WEATHER,
   SPORT,
   WEATHER,
@@ -39,6 +40,7 @@ import { collectOwid } from './sources/owid.js'
 import { collectPageviews } from './sources/pageviews.js'
 import { collectPolitics } from './sources/politics.js'
 import { collectNews } from './sources/news.js'
+import { collectPypi } from './sources/pypi.js'
 import { collectSport } from './sources/sport.js'
 import { collectSpaceWeather } from './sources/spaceweather.js'
 import { collectWeather } from './sources/open-meteo.js'
@@ -155,6 +157,11 @@ const COLLECTORS: Collector[] = [
     sourceId: 'src-politics',
     intervalMinutes: POLITICS.intervalMinutes,
     run: () => collectPolitics(),
+  },
+  {
+    sourceId: 'src-pypi',
+    intervalMinutes: PYPI.intervalMinutes,
+    run: () => collectPypi(),
   },
 ]
 

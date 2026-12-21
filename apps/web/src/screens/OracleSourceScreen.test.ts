@@ -158,6 +158,7 @@ describe('frameEntities', () => {
       economy: [],
       fuel: [],
       project: [],
+      package: [],
       topic: [],
       team: [],
     })

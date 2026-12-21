@@ -328,6 +328,8 @@ const COMPARATIVE_EXACT: ReadonlySet<string> = new Set([
   'популярнее',
   'главнее',
   'жирнее',
+  'популярнее',
+  'востребованнее',
 ])
 export function isComparativeWord(word: string): boolean {
   return (
@@ -2370,10 +2372,37 @@ export function decide(
       }
     }
   }
-  const unknownEntity =
+  let unknownEntity =
     slotUnknown ??
     metricUnknown ??
     detectUnknownEntity(question, consumed, KNOWN_WORDS, morph, winnerSourceWords(metric.choice))
+  // Незнакомое слово у показателя с видом сущности («сколько скачиваний у
+  // superlib», «какая температура в Лондоне») называет вид показателя, а не
+  // всегда «место»: отказ говорит «такого пакета / города нет» и подсказывает
+  // значения нужного вида.
+  if (
+    unknownEntity != null &&
+    unknownEntity.kind === 'location' &&
+    metric.choice !== NOT_MENTIONED
+  ) {
+    const winnerKind = findMetric(metric.choice)?.entityKind ?? null
+    if (winnerKind != null && winnerKind !== 'location') {
+      unknownEntity = { ...unknownEntity, kind: winnerKind }
+    }
+  }
+  // «Скачивания python-пакетов»: язык Python — контекст пакетов, а не
+  // незнакомый пакет (он не входит в словарь пакетов и не должен давать отказ).
+  if (
+    unknownEntity != null &&
+    metric.choice === 'pypi.downloads' &&
+    unknownEntity.words.every((raw) =>
+      ['python', 'python?', 'питон', 'пайтон', 'pip', 'install'].includes(
+        raw.toLowerCase().replaceAll(/[^a-zа-яё0-9?]/g, ''),
+      ),
+    )
+  ) {
+    unknownEntity = null
+  }
   // Агрегат Всемирного банка («Европейский союз», «Весь мир») — не страна:
   // значение помечено `aggregate` и сущностью не узнаётся — честный отказ.
   // Агрегат Всемирного банка ищется по всему вопросу: слово-код внутри
@@ -2489,6 +2518,14 @@ export function decide(
     if (
       metric.choice === 'wiki.views' &&
       ['людей', 'человек', 'читателей', 'посетителей'].includes(token.word)
+    ) {
+      continue
+    }
+    // «Скачивания python-пакетов» — язык и pip здесь контекст пакетов, а не
+    // посторонняя тема; «про Python» остаётся темой ленты (python не словарь).
+    if (
+      metric.choice === 'pypi.downloads' &&
+      ['python', 'питон', 'пайтон', 'pip', 'install'].includes(token.word)
     ) {
       continue
     }

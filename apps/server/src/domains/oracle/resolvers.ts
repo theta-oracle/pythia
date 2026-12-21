@@ -51,6 +51,7 @@ const ENTITY_KINDS: ReadonlyArray<keyof NonNullable<Frame['entities']>> = [
   'economy',
   'fuel',
   'project',
+  'package',
   'topic',
   'team',
 ]

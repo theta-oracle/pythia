@@ -159,6 +159,13 @@ export const SOURCES: readonly SourceEntry[] = [
       default: (await import('./screens/OracleSourceScreen')).OracleSourceScreen,
     }),
   },
+  {
+    id: 'pypi',
+    label: 'PyPI',
+    load: async () => ({
+      default: (await import('./screens/OracleSourceScreen')).OracleSourceScreen,
+    }),
+  },
 ]
 
 /** Первый источник реестра — выбор по умолчанию. */

@@ -72,6 +72,8 @@ export const askTypeDefs = gql`
     fuel: [String!]!
     "Проекты Википедии."
     project: [String!]!
+    "Пакеты Python с PyPI."
+    package: [String!]!
     "Свободная тема."
     topic: [String!]!
     "Клубы Премьер-лиги."

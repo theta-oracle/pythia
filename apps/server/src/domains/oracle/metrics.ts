@@ -32,6 +32,7 @@ const RECORD_COUNTS: Record<string, string> = {
   'src-worldbank': 'SELECT count(*) AS c FROM macro_values',
   'src-spaceweather':
     'SELECT (SELECT count(*) FROM kp_index) + (SELECT count(*) FROM solar_wind) AS c',
+  'src-pypi': 'SELECT count(*) AS c FROM pypi_downloads',
 }
 
 const NOW: MetricDescriptor['defaultPeriod'] = { kind: 'now' }

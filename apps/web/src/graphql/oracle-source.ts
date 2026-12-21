@@ -169,6 +169,7 @@ const EMPTY_ENTITIES: OracleEntities = {
   economy: [],
   fuel: [],
   project: [],
+  package: [],
   topic: [],
   team: [],
 }
@@ -181,6 +182,7 @@ const KIND_TO_FIELD: Record<string, keyof OracleEntities> = {
   ECONOMY: 'economy',
   FUEL: 'fuel',
   PROJECT: 'project',
+  PACKAGE: 'package',
   TOPIC: 'topic',
   TEAM: 'team',
 }

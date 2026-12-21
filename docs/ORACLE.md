@@ -44,7 +44,7 @@ interface Frame {
   sourceId: 'src-sport',
   label: 'Голы команд',
   about: 'голы команд АПЛ: забитые мячи по команде, результативность атаки, гол за матч',
-  entityKind: 'team',              // сущность ряда: город, валюта, страна, экономика, топливо, проект, тема, команда
+  entityKind: 'team',              // сущность ряда: город, валюта, страна, экономика, топливо, проект, пакет, тема, команда
   supports: ['count', 'sum', 'avg', 'max', 'change'],
   defaultAggregate: 'sum',
   kind: 'series',                  // ряд · записи (records) · custom

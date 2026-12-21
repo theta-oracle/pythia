@@ -19,6 +19,7 @@ const FRAME: OracleFrame = {
     economy: [],
     fuel: [],
     project: [],
+    package: [],
     topic: [],
     team: [],
   },

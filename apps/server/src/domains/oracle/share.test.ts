@@ -25,6 +25,7 @@ const FRAME: FrameInput = {
     economy: [],
     fuel: [],
     project: [],
+    package: [],
     topic: [],
     team: [],
   },

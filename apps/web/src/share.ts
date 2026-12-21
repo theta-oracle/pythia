@@ -64,6 +64,7 @@ const ENTITY_KINDS = [
   'economy',
   'fuel',
   'project',
+  'package',
   'topic',
   'team',
 ] as const
@@ -163,6 +164,7 @@ function normalizeFrame(value: unknown): OracleFrameInput | null {
     economy: list('economy'),
     fuel: list('fuel'),
     project: list('project'),
+    package: list('package'),
     topic: list('topic'),
     team: list('team'),
   }

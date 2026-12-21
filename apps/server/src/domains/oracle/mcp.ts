@@ -53,6 +53,7 @@ const FRAME_ENTITY_KINDS = [
   'economy',
   'fuel',
   'project',
+  'package',
   'topic',
   'team',
 ] as const
@@ -91,7 +92,7 @@ class OracleMcpInputError extends Error {
 const FRAME_SCHEMA: Record<string, unknown> = {
   type: 'object',
   description:
-    'Рамка из ответа oracle_ask (frame) или её ручная сборка: metric, aggregate, period { kind, days, year, month, weekday }, entities { location, currency, country, economy, fuel, project, topic, team }, mode, direction.',
+    'Рамка из ответа oracle_ask (frame) или её ручная сборка: metric, aggregate, period { kind, days, year, month, weekday }, entities { location, currency, country, economy, fuel, project, package, topic, team }, mode, direction.',
   properties: {
     metric: { type: 'string', description: 'id показателя из oracle_catalog' },
     aggregate: { type: 'string', description: 'действие из supports, например LAST, AVG, CHANGE' },

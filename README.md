@@ -5,7 +5,7 @@
   <img src="brand/logo/pythia-logo.svg" alt="Pythia" width="327" height="75" />
 </picture>
 
-**Оракул над данными.** 17 открытых источников, один GraphQL-шлюз и детерминированный движок «вопрос → число».
+**Оракул над данными.** 18 открытых источников, один GraphQL-шлюз и детерминированный движок «вопрос → число».
 
 [![CI](https://github.com/theta-oracle/pythia/actions/workflows/ci.yml/badge.svg)](https://github.com/theta-oracle/pythia/actions/workflows/ci.yml)
 [![Лицензия](https://img.shields.io/badge/лицензия-MIT-2C4BB5)](LICENSE)
@@ -22,7 +22,7 @@
 <details>
 <summary><strong>English</strong></summary>
 
-Pythia is a data oracle: a GraphQL Federation gateway over eight subgraphs, fed by a scheduler-driven collector from 17 open data sources (≈3.1 million rows in SQLite), and a deterministic question-answering engine (Femida) that maps a free-form Russian question to a typed frame and computes a number with an explanation. The UI is in Russian; the code, docs and GraphQL API are language-neutral.
+Pythia is a data oracle: a GraphQL Federation gateway over eight subgraphs, fed by a scheduler-driven collector from 18 open data sources (≈3.1 million rows in SQLite), and a deterministic question-answering engine (Femida) that maps a free-form Russian question to a typed frame and computes a number with an explanation. The UI is in Russian; the code, docs and GraphQL API are language-neutral.
 
 </details>
 
@@ -33,7 +33,7 @@ flowchart LR
     U([Браузер]) --> G[Шлюз Federation<br/>:4000 · кэш · лимиты · трассировка]
     G --> C[core<br/>оракул · источники · коллектор]
     G --> D[weather · hn · wiki<br/>geo · energy · finance]
-    S([17 открытых API]) -.->|коллектор, тикер 1 мин| K
+    S([18 открытых API]) -.->|коллектор, тикер 1 мин| K
     K[сбор: retry · размыкатель<br/>дозагрузка истории] --> DB[(SQLite<br/>WAL · FTS5)]
     C --> DB
     D --> DB
@@ -67,8 +67,8 @@ docker compose up -d --build
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Спросить**                   | Вопрос живой речи → число с единицей, пояснением, источником и кнопкой «Показать данные». Follow-up («а за месяц?», «а в Варшаве?», «а в среднем?») уточняет прошлую рамку; ответ можно скопировать ссылкой с OG-карточкой, «Ответ неверный» открывает короткую форму.                                                                                                                                                                                                                                                                                                                                   |
 | **Что я умею**                 | Проверенные примеры по доменам из `oracleCatalog.examples`: каждый пример закреплён тестом «решатель отвечает»; клик подставляет вопрос.                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| **О Pythia**                   | Лендинг `#welcome` — обещание, вопрос, 6 примеров, «Что я умею», живые числа самопроверки `oracleHealth` и сводка источников; страницы доверия `#about/sources`, `#about/honesty`, `#about/limits`: 17 источников с лицензиями и свежестью, как считается честность, что оракул не умеет.                                                                                                                                                                                                                                                                                                                |
-| **17 источников без ключей**   | Погода, воздух, прогноз, лента Hacker News, Википедия, землетрясения, энергосеть, курсы, макро- и евростатистика, космическая погода, праздники, велопрокат, спорт, новости, петиции.                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| **О Pythia**                   | Лендинг `#welcome` — обещание, вопрос, 6 примеров, «Что я умею», живые числа самопроверки `oracleHealth` и сводка источников; страницы доверия `#about/sources`, `#about/honesty`, `#about/limits`: 18 источников с лицензиями и свежестью, как считается честность, что оракул не умеет.                                                                                                                                                                                                                                                                                                                |
+| **18 источников без ключей**   | Погода, воздух, прогноз, лента Hacker News, Википедия, землетрясения, энергосеть, курсы, макро- и евростатистика, космическая погода, праздники, велопрокат, спорт, новости, петиции, скачивания пакетов PyPI.                                                                                                                                                                                                                                                                                                                                                                                           |
 | **Наблюдения оракула**         | Рекорды, изменения и экстремумы по собранным данным — одним запросом к шести подграфам; архив по дням.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | **BI-контур (B0–B3)**          | Реестр metrics-as-code (JSON), read-only коннекторы CSV/SQLite/REST-кэш, `biAsk` словами и `biQuery` по структурной рамке → параметризованный SQL, число и provenance или честный отказ. Экран «Аналитика»: пульс, дашборды с фильтрами и конструктором, drill-down с CSV/JSON, роли owner/analyst/viewer с RLS/CLS, аудит, read-only SQL-консоль (по флагу); пилот на открытых данных OWID + World Bank; MCP-сервер для агентов (`pnpm bi:mcp`: `bi_catalog`/`bi_ask`/`bi_query`/`bi_pulse`), проверка реестра `pnpm bi:check`. Демо: `pnpm bi:demo`, пилот: `pnpm bi:pilot`, [docs/BI.md](docs/BI.md). |
 | **Устойчивость под нагрузкой** | Кэш ответов до ограничителя, rate limit 200 rps на клиента, допуск по одновременным запросам с честным 503. ≈4,3 тыс. rps с кэшем, 0 ошибок за 180 с.                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
@@ -103,6 +103,7 @@ docker compose up -d --build
 | openfootball                 | матчи и голы английской Премьер-лиги, три сезона                                              | 1 ч      |
 | Lenta.ru · RSS               | лента новостей с категориями                                                                  | 1 ч      |
 | UK Parliament                | петиции и подписи                                                                             | 6 ч      |
+| PyPI Stats                   | дневные скачивания 10 популярных пакетов Python с PyPI, 181 сутки                             | 6 ч      |
 
 Около **3,1 млн записей**. Лицензии данных — по источникам (CC BY 4.0, CC0, public domain, NLOD 2.0 и другие); сводка — в [docs/OPERATIONS.md](docs/OPERATIONS.md#данные-и-лицензии).
 

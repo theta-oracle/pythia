@@ -473,6 +473,11 @@ export const METRIC_SYNONYMS: Record<string, Array<[string, string]>> = {
     ['подписи', 'подписей'],
     ['поддержка', 'поддержки'],
   ],
+  'pypi.downloads': [
+    ['скачивания', 'скачиваний'],
+    ['загрузки', 'загрузок'],
+    ['установки', 'установок'],
+  ],
   'weather.temperature': [
     ['температура', 'температуры'],
     ['тепло', 'тепла'],
@@ -895,6 +900,10 @@ const METRIC_HEADS: Record<string, Array<[string, boolean]>> = {
   ],
   'politics.petitions': [['показатель', true]],
   'politics.signatures': [['показатель', true]],
+  'pypi.downloads': [
+    ['показатель', true],
+    ['уровень', true],
+  ],
 }
 
 /** Разговорные слова показателя — для стиля 9 (тоже словарь генератора). */
@@ -928,6 +937,7 @@ const METRIC_COLLO: Record<string, string[]> = {
   'news.stories': ['новости', 'лента'],
   'politics.petitions': ['петиции', 'обращения'],
   'politics.signatures': ['подписи', 'поддержка'],
+  'pypi.downloads': ['скачивания', 'загрузки'],
 }
 
 // ---------- Псевдонимы источников словами пользователя ----------
@@ -943,6 +953,7 @@ export const SOURCE_PHRASES: Record<string, string[]> = {
   'src-forecast': ['по прогнозу', 'прогноз:', 'по данным метеослужбы'],
   'src-worldbank': ['по всемирному банку', 'всемирный банк:', 'по вб'],
   'src-spaceweather': ['по ноаа', 'ноаа:', 'по данным ноаа'],
+  'src-pypi': ['по данным pypi', 'в pypi', 'по pypistats'],
   meta: ['в ядре:', 'система:', 'по данным ядра'],
 }
 
@@ -1026,6 +1037,11 @@ export function entityPhrase(plan: EntityPlan | null, rng: Rng, genitive: boolea
         : (FAKE_PROJECT_PREP[v.value] ?? PROJECT_PREP[v.value] ?? v.label),
     )
     return values.length === 1 ? (preps[0] as string) : `${preps[0]} и ${preps[1]}`
+  }
+  if (kind === 'package') {
+    const word = genitive ? 'пакета' : 'пакет'
+    const names = values.map((v) => `${word} ${v.label}`)
+    return names.length === 1 ? (names[0] as string) : `${names[0]} и ${names[1]}`
   }
   if (kind === 'economy') {
     if (values.length >= 2) {
@@ -1598,6 +1614,7 @@ function colloAggregates(metricId: string): ReadonlySet<Aggregate> {
     'news.stories': ['count', 'top'],
     'politics.petitions': ['count', 'top'],
     'politics.signatures': ['count', 'sum'],
+    'pypi.downloads': ['sum', 'last', 'change', 'max'],
     'holidays.count': ['count'],
     'holidays.next': ['last'],
     'owid.nuclear_share': ['last'],

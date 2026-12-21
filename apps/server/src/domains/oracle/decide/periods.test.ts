@@ -84,6 +84,10 @@ describe('разбор периода', () => {
     expect(year.outOfRange).toBe('следующий год')
   })
 
+  it('за квартал — окно 90 дней', () => {
+    expect(period('скачивания torch за квартал')).toEqual({ kind: 'lastDays', days: 90 })
+  })
+
   it('период не назван — null', () => {
     const none = parsePeriod(normalizeQuestion('какая температура в Минске'))
     expect(none.period).toBeNull()

@@ -120,21 +120,22 @@ GitHub Actions (`.github/workflows/ci.yml`) повторяет это на Ubunt
 
 Ключи не нужны ни одному источнику. Условия использования данных:
 
-| Источник                             | Лицензия данных                                                |
-| ------------------------------------ | -------------------------------------------------------------- |
-| Open-Meteo (погода, воздух, прогноз) | CC BY 4.0                                                      |
-| Hacker News · Algolia                | свободный API; контент — пользовательский                      |
-| Wikimedia Pageviews                  | CC0                                                            |
-| USGS Earthquakes · NOAA SWPC         | public domain (правительство США)                              |
-| SILSO (солнечные пятна)              | атрибуция SILSO                                                |
-| National Grid ESO (углеродоёмкость)  | CC BY 4.0                                                      |
-| Frankfurter                          | MIT (код); данные ЕЦБ — свободное воспроизведение с атрибуцией |
-| World Bank · Our World in Data       | CC BY 4.0                                                      |
-| Eurostat                             | свободное повторное использование, атрибуция «© Eurostat»      |
-| Nager.Date                           | свободный API с атрибуцией                                     |
-| Oslo Bysykkel (GBFS)                 | NLOD 2.0                                                       |
-| openfootball                         | открытые данные                                                |
-| Lenta.ru (RSS)                       | лента издания; ссылка на источник — в каждой записи            |
-| UK Parliament Petitions              | Open Government Licence                                        |
+| Источник                             | Лицензия данных                                                   |
+| ------------------------------------ | ----------------------------------------------------------------- |
+| Open-Meteo (погода, воздух, прогноз) | CC BY 4.0                                                         |
+| Hacker News · Algolia                | свободный API; контент — пользовательский                         |
+| Wikimedia Pageviews                  | CC0                                                               |
+| USGS Earthquakes · NOAA SWPC         | public domain (правительство США)                                 |
+| SILSO (солнечные пятна)              | атрибуция SILSO                                                   |
+| National Grid ESO (углеродоёмкость)  | CC BY 4.0                                                         |
+| Frankfurter                          | MIT (код); данные ЕЦБ — свободное воспроизведение с атрибуцией    |
+| World Bank · Our World in Data       | CC BY 4.0                                                         |
+| Eurostat                             | свободное повторное использование, атрибуция «© Eurostat»         |
+| Nager.Date                           | свободный API с атрибуцией                                        |
+| Oslo Bysykkel (GBFS)                 | NLOD 2.0                                                          |
+| openfootball                         | открытые данные                                                   |
+| Lenta.ru (RSS)                       | лента издания; ссылка на источник — в каждой записи               |
+| UK Parliament Petitions              | Open Government Licence                                           |
+| PyPI Stats (скачивания пакетов)      | открытый API pypistats.org, агрегированные данные скачиваний PyPI |
 
 Шрифт Golos Text — SIL OFL 1.1 (файл лицензии — рядом со шрифтами).

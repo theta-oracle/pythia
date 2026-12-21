@@ -60,6 +60,7 @@ const EXPECTED_IDS = [
   'news.stories',
   'politics.petitions',
   'politics.signatures',
+  'pypi.downloads',
   'meta.records',
   'meta.insights',
   'meta.last_run',
@@ -111,7 +112,7 @@ function aboutWords(about: string): Set<string> {
 
 describe('каталог показателей оракула', () => {
   it('каталог собран: ровно 49 показателей и все идентификаторы из задания', () => {
-    expect(metricCatalog).toHaveLength(55)
+    expect(metricCatalog).toHaveLength(56)
     expect([...metricCatalog].map((descriptor) => descriptor.id).sort()).toEqual(
       [...EXPECTED_IDS].sort(),
     )
@@ -145,6 +146,7 @@ describe('каталог показателей оракула', () => {
         descriptor.id === 'energy.fuel_share' ||
           descriptor.id === 'fx.rate' ||
           descriptor.id === 'meta.records' ||
+          descriptor.id === 'pypi.downloads' ||
           descriptor.id.startsWith('macro.') ||
           descriptor.id.startsWith('eurostat.'),
       )

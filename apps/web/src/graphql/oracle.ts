@@ -29,6 +29,7 @@ export interface OracleEntities {
   economy: string[]
   fuel: string[]
   project: string[]
+  package: string[]
   topic: string[]
   team: string[]
 }
@@ -132,6 +133,7 @@ export const ORACLE_ASK_QUERY: TypedDocumentNode<OracleAskData, OracleAskVariabl
           economy
           fuel
           project
+          package
           topic
           team
         }
@@ -174,6 +176,7 @@ export const ORACLE_ASK_QUERY: TypedDocumentNode<OracleAskData, OracleAskVariabl
             economy
             fuel
             project
+            package
             topic
             team
           }

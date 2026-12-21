@@ -62,6 +62,7 @@ const ENTITY_KINDS: ReadonlyArray<EntityKind> = [
   'economy',
   'fuel',
   'project',
+  'package',
   'topic',
   'team',
 ]

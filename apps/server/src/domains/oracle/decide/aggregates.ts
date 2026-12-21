@@ -254,7 +254,7 @@ const RANK_EXACT = new Set([
   'кто',
   'впереди',
 ])
-const RANK_PREFIX = ['лидер', 'главн']
+const RANK_PREFIX = ['лидер', 'главн', 'рейтинг']
 const SUPERLATIVE_PREFIX = 'сам'
 
 /** Глаголы «когда лучше …»: «когда поехать / включить / запустить» — лучшее время. */
@@ -277,6 +277,9 @@ export const COMPARE_WORDS = new Set([
   // пары (blind-3).
   'отличается',
   'отличается?',
+  'разница',
+  'разницу',
+  'различия',
 ])
 
 /** Направление: вверх — «вырос», вниз — «упал». */
@@ -307,6 +310,7 @@ const DIRECTION_DOWN = [
   'опустил',
   'медленнее',
   'меньше',
+  'потер',
 ]
 
 /** Противоположные слова изменения в вопросе («растут или снижаются»)? */
@@ -493,7 +497,10 @@ export function scanAggregates(
       word.startsWith('худш') ||
       word.startsWith('лучш') ||
       word.startsWith('наихудш') ||
-      word.startsWith('наилуч')
+      word.startsWith('наилуч') ||
+      // «Популярные пакеты» — рейтинг, а не значение «популярность» одного.
+      (word.startsWith('популярн') &&
+        (word.endsWith('ые') || word.endsWith('ых') || word.endsWith('ым') || word.endsWith('ыми')))
     ) {
       rank = 1
     }
@@ -508,7 +515,8 @@ export function scanAggregates(
       phrase === 'меньше всего' ||
       phrase === 'у кого' ||
       phrase === 'у какой' ||
-      phrase === 'у каких'
+      phrase === 'у каких' ||
+      phrase === 'у какого'
     ) {
       rank = 1
     }
@@ -530,6 +538,9 @@ export function scanAggregates(
       'теплее',
       'жарче',
       'холоднее',
+      'популярнее',
+      'востребованнее',
+      'чаще',
     ]
     if (
       comparative.includes(tokens[i]?.word ?? '') &&
@@ -542,7 +553,17 @@ export function scanAggregates(
   // Сравнение: слова-маркеры; «или» и «против» подтверждает пара сущностей (в decide).
   let compare = 0
   for (const token of tokens) {
-    if (COMPARE_WORDS.has(token.word) || (token.word === 'где' && polar != null)) {
+    if (
+      COMPARE_WORDS.has(token.word) ||
+      token.word.startsWith('разниц') ||
+      token.word.startsWith('различ') ||
+      (token.word === 'где' && polar != null)
+    ) {
+      compare = 1
+    }
+  }
+  for (let i = 0; i + 1 < tokens.length; i += 1) {
+    if (tokens[i]?.word === 'во' && tokens[i + 1]?.word === 'сколько') {
       compare = 1
     }
   }

@@ -372,6 +372,15 @@ const SCHEMA_SQL = `
   );
   CREATE INDEX IF NOT EXISTS idx_politics_created ON politics_petitions (created_at);
 
+  -- PyPI: дневные скачивания пакетов Python (pypistats.org, открытый API).
+  CREATE TABLE IF NOT EXISTS pypi_downloads (
+    package   TEXT NOT NULL,
+    date      TEXT NOT NULL,
+    downloads INTEGER NOT NULL,
+    PRIMARY KEY (package, date)
+  );
+  CREATE INDEX IF NOT EXISTS idx_pypi_downloads_date ON pypi_downloads (date);
+
   -- Минутный срез оракула: суммы по всем станциям каждого снимка.
   -- Ряды показателей Осло читают представление, а не таблицу.
   CREATE VIEW IF NOT EXISTS oslo_status_minutes AS
@@ -457,7 +466,8 @@ const SCHEMA_SQL = `
     ('src-oslo', 'Осло · велопрокат', 'REST'),
     ('src-sport', 'openfootball · Премьер-лига', 'OPEN_DATA'),
     ('src-news', 'Lenta.ru · новости', 'RSS'),
-    ('src-politics', 'UK Parliament · петиции', 'REST');
+    ('src-politics', 'UK Parliament · петиции', 'REST'),
+    ('src-pypi', 'PyPI Stats · скачивания пакетов', 'REST');
 `
 
 const RECORD_COUNTS: Record<string, string> = {
@@ -483,6 +493,7 @@ const RECORD_COUNTS: Record<string, string> = {
     'SELECT (SELECT count(*) FROM sport_matches) + (SELECT count(*) FROM sport_team_games) AS c',
   'src-news': 'SELECT count(*) AS c FROM news_stories',
   'src-politics': 'SELECT count(*) AS c FROM politics_petitions',
+  'src-pypi': 'SELECT count(*) AS c FROM pypi_downloads',
 }
 
 /**
@@ -540,6 +551,10 @@ export const SOURCE_LINKS: Record<string, { url: string; license: string }> = {
     url: 'https://petition.parliament.uk/',
     license: 'OGL (UK Parliament)',
   },
+  'src-pypi': {
+    url: 'https://pypistats.org/api/',
+    license: 'Открытый API PyPI Stats (агрегированные данные скачиваний PyPI)',
+  },
 }
 
 /**
@@ -586,6 +601,7 @@ const DATA_UNTIL_SQL: Record<string, string> = {
    ) AS t`,
   'src-news': 'SELECT max(published_at) AS v FROM news_stories',
   'src-politics': 'SELECT max(created_at) AS v FROM politics_petitions',
+  'src-pypi': 'SELECT max(date) AS v FROM pypi_downloads',
 }
 
 /** «Данные до»: время самой поздней записи источника; null — нет данных или нет маппинга. */
@@ -812,6 +828,7 @@ export const SOURCE_ORDER: readonly string[] = [
   'src-sport',
   'src-news',
   'src-politics',
+  'src-pypi',
 ]
 
 function orderSources<T extends { id: string }>(rows: readonly T[]): T[] {

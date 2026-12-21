@@ -845,6 +845,10 @@ const DOMAIN_STEMS: ReadonlyArray<string> = [
   // Прокат велосипедов и самокатов — услуга, а не место («в прокате Осло»,
   // «на прокатных станциях»).
   'прокат',
+  // Слова меры и рейтинга — служебные, не посторонняя тема («разница
+  // скачиваний»).
+  'разниц',
+  'различ',
   // Климатическая норма — характеристика погоды, а не место.
   'климат',
 ]
@@ -1004,9 +1008,10 @@ export const SOURCE_ALIASES: Readonly<Record<string, ReadonlyArray<string>>> = {
   'src-air': ['open-meteo', 'метео'],
   'src-carbon': ['national grid', 'британия', 'англия'],
   'src-worldbank': ['world bank', 'всемирный банк', 'gdp'],
-  'src-spaceweather': ['noaa', 'swpc'],
+  'src-spaceweather': ['noaa', 'swpc', 'silso'],
   'src-eurostat': ['евростат', 'eurostat'],
   'src-owid': ['owid', 'оуид'],
+  'src-pypi': ['pypi', 'pypistats', 'пайпи'],
 }
 
 /** Слово вида сущности для перечислений «какая валюта / какой город». */
@@ -1017,6 +1022,7 @@ export const KIND_RANK_NOUN: Readonly<Record<EntityKind, { noun: string; ending:
   economy: { noun: 'экономика', ending: 'ая' },
   fuel: { noun: 'топливо', ending: 'ое' },
   project: { noun: 'проект', ending: 'ый' },
+  package: { noun: 'пакет', ending: 'ый' },
   topic: { noun: 'тема', ending: 'ая' },
   team: { noun: 'команда', ending: 'ая' },
 }
@@ -1039,10 +1045,12 @@ export const GENUS_WORDS: ReadonlyArray<{ words: string[]; kinds: ReadonlyArray<
   { words: ['википедия'], kinds: ['project'] },
   { words: ['проект'], kinds: ['project'] },
   { words: ['раздел'], kinds: ['project'] },
+  { words: ['пакет'], kinds: ['package'] },
+  { words: ['библиотека'], kinds: ['package'] },
   { words: ['тема'], kinds: ['topic'] },
   { words: ['тег'], kinds: ['topic'] },
   // «у <кого>» — вопрос о странах и экономиках (класс 14).
-  { words: ['кого'], kinds: ['country', 'economy'] },
+  { words: ['кого'], kinds: ['country', 'economy', 'package'] },
   // Единицы данных ленты и землетрясений: «какая запись / какой толчок».
   { words: ['запись'], kinds: ['topic'] },
   { words: ['пост'], kinds: ['topic'] },

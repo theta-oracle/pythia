@@ -14,6 +14,7 @@ const FRAME: OracleFrameInput = {
     economy: [],
     fuel: [],
     project: [],
+    package: [],
     topic: [],
     team: [],
   },

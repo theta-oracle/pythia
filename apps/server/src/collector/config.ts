@@ -491,3 +491,25 @@ export const POLITICS = {
   /** Раз в 6 часов: подписи растут постепенно, обновление идёт через upsert. */
   intervalMinutes: 360,
 }
+
+export const PYPI = {
+  /** PyPI Stats (pypistats.org) — открытый API без ключа, дневные скачивания. */
+  apiBase: 'https://pypistats.org/api',
+  /** Пакеты, за которыми следит коллектор; имена — значения вида «пакет». */
+  packages: [
+    'requests',
+    'numpy',
+    'pandas',
+    'fastapi',
+    'flask',
+    'django',
+    'torch',
+    'tensorflow',
+    'openai',
+    'pytest',
+  ],
+  /** Вежливая пауза между запросами пакетов: pypistats.org отвечает без ключа. */
+  pauseMs: 1100,
+  /** Раз в 6 часов: дневной ряд обновляется с небольшим лагом. */
+  intervalMinutes: 360,
+}

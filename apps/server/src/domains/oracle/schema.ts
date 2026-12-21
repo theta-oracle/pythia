@@ -122,6 +122,8 @@ export const oracleTypeDefs = gql`
     fuel: [String!]
     "Проекты Википедии: 'en.wikipedia', 'ru.wikipedia'."
     project: [String!]
+    "Пакеты Python с PyPI: 'requests', 'numpy'…"
+    package: [String!]
     "Свободный текст темы (лента, вики)."
     topic: [String!]
     "Клубы Премьер-лиги: 'liverpool', 'arsenal'…"
@@ -273,6 +275,8 @@ export const oracleTypeDefs = gql`
     FUEL
     "Проект Википедии."
     PROJECT
+    "Пакет Python с PyPI."
+    PACKAGE
     "Свободная тема: лента, вики."
     TOPIC
     "Клуб Премьер-лиги."

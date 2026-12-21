@@ -23,7 +23,15 @@ export type Aggregate =
   | 'compare'
 
 export type EntityKind =
-  'location' | 'currency' | 'country' | 'economy' | 'fuel' | 'project' | 'topic' | 'team'
+  | 'location'
+  | 'currency'
+  | 'country'
+  | 'economy'
+  | 'fuel'
+  | 'project'
+  | 'package'
+  | 'topic'
+  | 'team'
 
 export type Period =
   | { kind: 'now' }

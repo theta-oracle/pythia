@@ -67,6 +67,7 @@ const FRAME_ENTITY_KINDS = [
   'economy',
   'fuel',
   'project',
+  'package',
   'topic',
   'team',
 ] as const
@@ -164,6 +165,7 @@ function normalizeShareFrame(value: unknown): FrameInput | null {
       economy: list('economy'),
       fuel: list('fuel'),
       project: list('project'),
+      package: list('package'),
       topic: list('topic'),
       team: list('team'),
     },
@@ -185,6 +187,11 @@ export function decodeShareFrame(raw: unknown): FrameInput | null {
   }
   try {
     const json = Buffer.from(value, 'base64url').toString('utf8')
+    // Неканонический base64url (лишние символы в конце, которые Buffer
+    // молча игнорирует) — отвергаем: перекодировка обязана совпасть.
+    if (Buffer.from(json, 'utf8').toString('base64url') !== value) {
+      return null
+    }
     return normalizeShareFrame(JSON.parse(json) as unknown)
   } catch {
     return null

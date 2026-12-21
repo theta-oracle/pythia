@@ -409,9 +409,11 @@ export function parsePeriod(question: Question): ParsedPeriod {
               : 365
             : isWord(tokens[j], 'полгода')
               ? 180
-              : UNIT_DAYS.some((stem) => isWord(tokens[j], stem)) || isWord(tokens[j], UNIT_SUITS)
-                ? 1
-                : null
+              : isWord(tokens[j], 'квартал')
+                ? 90
+                : UNIT_DAYS.some((stem) => isWord(tokens[j], stem)) || isWord(tokens[j], UNIT_SUITS)
+                  ? 1
+                  : null
       if (bare != null) {
         if (bare === 1 && singleDay == null) {
           singleDay = take({ kind: 'lastDays', days: bare }, `за ${bare} дней`, [i, j])

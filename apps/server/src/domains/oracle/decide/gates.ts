@@ -917,6 +917,24 @@ export function passGates(decided: Decided): GateResult {
     return { outcome: 'none', frame: null, reason: null, known: [], alternatives: [], understood }
   }
   const frame = decided.bestFrame()
+  // «Топ пакетов» у ряда без записей-рекордов — рейтинг (максимум), а не
+  // неподдерживаемая запись-рекорд: движок не должен отвечать «не умею top».
+  if (
+    frame != null &&
+    frame.aggregate === 'top' &&
+    descriptor.kind === 'series' &&
+    !descriptor.supports.includes('top') &&
+    (frame.mode === 'rank' || frame.mode === 'compare')
+  ) {
+    frame.aggregate =
+      descriptor.accumulate === true && descriptor.supports.includes('sum')
+        ? 'sum'
+        : descriptor.supports.includes('max')
+          ? 'max'
+          : descriptor.supports.includes('sum')
+            ? 'sum'
+            : descriptor.defaultAggregate
+  }
   // Буря / шторм без различающего слова — уточнение с двумя вариантами
   // (G18; решение владельца 16.12, ADR-018): «самая сильная буря» — это
   // геомагнитная (индекс Kp) или атмосферная (скорость ветра)? Оба

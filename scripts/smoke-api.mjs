@@ -822,6 +822,7 @@ async function runOracleCrossCheck() {
     'src-worldbank': 'SELECT count(*) AS c FROM macro_values',
     'src-spaceweather':
       'SELECT (SELECT count(*) FROM kp_index) + (SELECT count(*) FROM solar_wind) AS c',
+    'src-pypi': 'SELECT count(*) AS c FROM pypi_downloads',
   }
   const recordsExpectOf = () => {
     let total = 0
@@ -1380,6 +1381,7 @@ async function runShareSmoke() {
         economy: [],
         fuel: [],
         project: [],
+        package: [],
         topic: [],
         team: [],
       },
