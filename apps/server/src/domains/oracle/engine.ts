@@ -511,22 +511,27 @@ function coverageLoader(
     return () => null
   }
   const where = series.where == null ? '' : ` WHERE (${series.where})`
-  const perEntity =
-    series.entityColumn != null && series.entityMatch !== 'search' && aggregate !== 'count'
-  const entityBounds = new Map<string, Coverage>()
-  if (perEntity) {
-    const rows = getDb()
-      .prepare(
-        `SELECT ${series.entityColumn} AS e, MIN(${series.time}) AS first, MAX(${series.time}) AS last
-     FROM ${series.table}${where} GROUP BY ${series.entityColumn}`,
-      )
-      .all() as Array<{ e: string | null; first: string | null; last: string | null }>
-    for (const row of rows) {
-      if (row.e == null || row.first == null || row.last == null) {
-        continue
-      }
-      entityBounds.set(String(row.e), { first: String(row.first), last: String(row.last) })
+  // Границы по сущности считаем лениво (MIN/MAX по индексу сущности), а не
+  // GROUP BY по всей таблице на каждый вопрос: на 2,2 млн наблюдений погоды
+  // общий проход занимал ~450 мс и блокировал событийный цикл под нагрузкой.
+  const entityBounds = new Map<string, Coverage | null>()
+  const entityCoverage = (value: string): Coverage | null => {
+    const cached = entityBounds.get(value)
+    if (cached !== undefined) {
+      return cached
     }
+    const whereEntity = series.where == null ? '' : `(${series.where}) AND `
+    const row = getDb()
+      .prepare(
+        `SELECT MIN(${series.time}) AS first, MAX(${series.time}) AS last FROM ${series.table} WHERE ${whereEntity}${series.entityColumn} = ?`,
+      )
+      .get(value) as { first: string | null; last: string | null } | undefined
+    const coverage =
+      row?.first == null || row.last == null
+        ? null
+        : { first: String(row.first), last: String(row.last) }
+    entityBounds.set(value, coverage)
+    return coverage
   }
   let whole: Coverage | null | undefined
   const wholeCoverage = (): Coverage | null => {
@@ -553,7 +558,7 @@ function coverageLoader(
     ) {
       return wholeCoverage()
     }
-    return entityBounds.get(job.ref.value) ?? wholeCoverage()
+    return entityCoverage(job.ref.value) ?? wholeCoverage()
   }
 }
 
@@ -1256,6 +1261,51 @@ function pointsFor(descriptor: MetricDescriptor, range: Range, job: EntityJob): 
   return loadSeries(descriptor, range, job.ref)
 }
 
+/**
+ * Последняя точка негруппированного ряда одним SQL-запросом (ORDER BY DESC
+ * LIMIT 1). Для «сейчас» диапазон — вся история: без этого движок читал все
+ * 149 тыс. часовых наблюдений города (~150 мс), чтобы взять последнее.
+ * undefined — ряд не подходит под быстрый путь, нужен общий pointsFor.
+ */
+function fastLastPoint(
+  descriptor: MetricDescriptor,
+  range: Range,
+  entity: EntityValue,
+): Point | null | undefined {
+  const series = descriptor.series
+  if (
+    series == null ||
+    isGroupedSeries(descriptor) ||
+    series.entityMatch === 'search' ||
+    descriptor.entityKind === 'topic'
+  ) {
+    return undefined
+  }
+  const conditions = [`${series.time} >= ?`, `${series.time} <= ?`]
+  const params: Array<string | number> = [range.from, range.to]
+  if (series.entityColumn != null && entity.value !== '') {
+    conditions.push(`${series.entityColumn} = ?`)
+    params.push(entity.value)
+  }
+  if (series.where != null) {
+    conditions.push(`(${series.where})`)
+  }
+  const columns = [`${series.time} AS t`, `${series.value} AS v`]
+  if (series.entityColumn != null) {
+    columns.push(`${series.entityColumn} AS e`)
+  }
+  const sql = `SELECT ${columns.join(', ')} FROM ${series.table}
+   WHERE ${conditions.join(' AND ')}
+   ORDER BY ${series.time} DESC LIMIT 1`
+  const row = getDb()
+    .prepare(sql.replaceAll(/\s+/g, ' '))
+    .get(...params) as { t: string; v: number | null; e?: string | null } | undefined
+  if (row == null || row.v == null) {
+    return null
+  }
+  return { t: String(row.t), v: Number(row.v), e: row.e ?? undefined }
+}
+
 /** Запись для max/min: по записи описателя с перевёрнутым порядком, либо по ряду. */
 function extremeFor(
   descriptor: MetricDescriptor,
@@ -1300,6 +1350,15 @@ async function computeCore(
 
   switch (aggregate) {
     case 'last': {
+      if (frame.period.kind === 'now' && job.pair == null) {
+        const fast = fastLastPoint(descriptor, range, job.ref)
+        if (fast !== undefined) {
+          if (fast == null) {
+            return { ok: false, reason: emptyReason(descriptor.sourceId, range, nowMs) }
+          }
+          return finish({ v: fast.v, t: fast.t }, [fast])
+        }
+      }
       const points = pointsFor(descriptor, range, job)
       const last = lastOf(points)
       if (last == null) {

@@ -52,6 +52,7 @@ const WORLD_BANK_AGGREGATES: ReadonlySet<string> = new Set([
   'EMU',
   'EUU',
   'FCS',
+  'FCV',
   'HIC',
   'HPC',
   'IBD',

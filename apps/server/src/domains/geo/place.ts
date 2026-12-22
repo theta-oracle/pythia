@@ -897,17 +897,36 @@ export function placeLabel(place: string | null): string | null {
 
 // ---------- Поиск по месту ----------
 
+/** Вхождение с начала слова: «япон» в «Пьяпон» не засчитывается. */
+function includesWordPrefix(haystack: string, needle: string): boolean {
+  let from = 0
+  while (from <= haystack.length - needle.length) {
+    const index = haystack.indexOf(needle, from)
+    if (index < 0) {
+      return false
+    }
+    if (index === 0 || !/[а-яё]/u.test(haystack[index - 1] ?? '')) {
+      return true
+    }
+    from = index + 1
+  }
+  return false
+}
+
 /** Слово совпало с названием: целиком или по началу (русские окончания). */
 function wordMatches(word: string, haystack: string): boolean {
-  if (haystack.includes(word)) {
+  if (!CYRILLIC.test(word)) {
+    return haystack.includes(word)
+  }
+  if (includesWordPrefix(haystack, word)) {
     return true
   }
-  if (!CYRILLIC.test(word) || word.length < 5) {
+  if (word.length < 5) {
     return false
   }
   // «японии» → «япон»: окончание отбрасываем, начало слова сравниваем.
   const stem = word.slice(0, Math.max(word.length - 2, 4))
-  return haystack.includes(stem)
+  return includesWordPrefix(haystack, stem)
 }
 
 /** Нижний регистр с запоминанием: поиск по месту читает одни и те же строки. */

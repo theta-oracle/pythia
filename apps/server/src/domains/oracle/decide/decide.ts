@@ -458,6 +458,9 @@ export function decide(
 
   // 2. Словарь агрегатов, полярные слова, ранжирование, сравнение, направление.
   const scan: AggregateScan = scanAggregates(question, isStopWord)
+  // «На сколько процентов изменился…»: «процентов» — мера изменения, а не
+  // свидетельство инфляции/доли и не постороннее слово.
+  const changeAsked = scan.hits.some((hit) => hit.aggregate === 'change')
   eat(scan.hits.flatMap((hit) => Array.from({ length: hit.length }, (_, k) => hit.index + k)))
   // Прибор и «пора / самое время» — вопрос о лучшем времени углеродоёмкости
   // (класс 7 четвёртого круга): влияет на выбор показателя, действия и на
@@ -767,6 +770,14 @@ export function decide(
         blocked[index] = true
       }
     }
+    if (changeAsked) {
+      for (const token of question.tokens) {
+        if (token.word.startsWith('процент')) {
+          blocked[token.index] = true
+        }
+      }
+    }
+
     const distribution = metricDistribution(question, {
       consumed: blocked,
       foundKinds: new Set(found.map((entity) => entity.kind)),
@@ -1839,18 +1850,16 @@ export function decide(
       'продукт',
     ].some((stem) => token.word.startsWith(stem)),
   )
-  if (
-    priceRiseWord &&
-    !pricesOfSomething &&
-    metric.choice !== 'macro.inflation' &&
-    metric.choice !== 'eurostat.inflation' &&
-    findMetric('macro.inflation') != null
-  ) {
-    metric = {
-      ...metric,
-      choice: 'macro.inflation',
-      confidence: Math.max(metric.confidence, CONFIDENCE.strongFloor),
+  if (priceRiseWord && !pricesOfSomething && findMetric('macro.inflation') != null) {
+    if (metric.choice !== 'macro.inflation') {
+      metric = {
+        ...metric,
+        choice: 'macro.inflation',
+        confidence: Math.max(metric.confidence, CONFIDENCE.strongFloor),
+      }
     }
+    // Решение структурное: даже если инфляция уже выбрана по порядку
+    // кандидатов, ничья «какая инфляция / цена электричества» снята.
     familySwapped = true
   }
 
@@ -2242,10 +2251,38 @@ export function decide(
     metric = { ...metric, choice: 'geo.magnitude' }
     familySwapped = true
   }
+  // «У какого города максимальная температура за 2025 год» — температура по
+  // городам, а не продолжительность жизни (слово «год» совпало с единицей
+  // «года» у продолжительности жизни).
+  const cityTemperatureWord =
+    question.tokens.some((token) => token.word.startsWith('температур')) &&
+    question.tokens.some((token) => token.word.startsWith('город'))
+  if (cityTemperatureWord && metric.choice !== NOT_MENTIONED) {
+    const chosenDescriptor = findMetric(metric.choice)
+    if (chosenDescriptor?.entityKind !== 'location') {
+      const wantsMax = question.tokens.some(
+        (token) => token.word.startsWith('максимальн') || token.word.startsWith('максимум'),
+      )
+      const target =
+        effectiveSide === 'future'
+          ? wantsMax
+            ? 'forecast.temperature_max'
+            : 'forecast.temperature'
+          : 'weather.temperature'
+      if (findMetric(target) != null && metric.choice !== target) {
+        metric = {
+          ...metric,
+          choice: target,
+          confidence: Math.max(metric.confidence, CONFIDENCE.strongFloor),
+        }
+        familySwapped = true
+      }
+    }
+  }
   // «Богаче живут / доход на душу / зарабатывают больше» — душевой ВВП,
   // не продолжительность жизни и не тишина (12 круг).
   const richerWord = question.tokens.some((token) =>
-    ['богат', 'богач', 'доход', 'зарабат'].some((stem) => token.word.startsWith(stem)),
+    ['богат', 'богач', 'бедн', 'доход', 'зарабат'].some((stem) => token.word.startsWith(stem)),
   )
   if (richerWord && findMetric('macro.gdp_per_capita') != null) {
     if (
@@ -2259,6 +2296,23 @@ export function decide(
       }
       familySwapped = true
     }
+  }
+  // «Лента новостей» и «новости из ленты» без Hacker News — лента СМИ
+  // (news.stories), а не истории HN: слова «новости»/«лента» у них общие.
+  if (
+    metric.choice === 'hn.stories' &&
+    !aliasSources.has('src-hn') &&
+    (groupedEntities.topic?.length ?? 0) === 0 &&
+    question.tokens.some((token) => token.word.startsWith('новост')) &&
+    question.tokens.some((token) => token.word.startsWith('лент')) &&
+    findMetric('news.stories') != null
+  ) {
+    metric = {
+      ...metric,
+      choice: 'news.stories',
+      confidence: Math.max(metric.confidence, CONFIDENCE.strongFloor),
+    }
+    familySwapped = true
   }
   // «Русскоязычная / русская вики» — только русская; «английская» — только
   // английская (микро-круг 2).
@@ -2492,10 +2546,10 @@ export function decide(
 
   // 8. Сравнение сущностей: слова сравнения («или», «против») подтверждают
   //     пару сущностей одного вида; голая пара («X и Y») — одна рамка.
-  const sameKindPair = Object.values(groupedEntities).some(
+  let sameKindPair = Object.values(groupedEntities).some(
     (values) => values != null && values.length >= 2,
   )
-  const compareP =
+  let compareP =
     scan.compare > 0 &&
     (scan.hits.length > 0 || sameKindPair || question.tokens.some((t) => t.word === 'где'))
       ? 1
@@ -2546,7 +2600,8 @@ export function decide(
     // «Сколько процентов» у показателя с единицей «%» — слово меры
     // объяснено единицей: «интернет в Эстонии сколько процентов» (blind-7).
     const winnerDescriptor = findMetric(metric.choice)
-    const unitExplains = winnerDescriptor?.unit === '%' && word.startsWith('процент') ? true : null
+    const unitExplains =
+      (winnerDescriptor?.unit === '%' || changeAsked) && word.startsWith('процент') ? true : null
     const explained = unitExplains ?? matchesMetricWord(metric.choice, word)
     explainsWinner.set(word, explained)
     return explained
@@ -2570,6 +2625,9 @@ export function decide(
       continue
     }
     if (isExplainedByWinner(token.word)) {
+      continue
+    }
+    if (changeAsked && token.word.startsWith('процент')) {
       continue
     }
     // «Скок людей читает Википедию» — люди здесь читатели, а не предмет:
@@ -4168,11 +4226,22 @@ export function decide(
   // морского ряда город узнан после выбора показателя (пять прибрежных точек).
   if (
     bestDescriptor?.sourceId === 'src-marine' &&
-    question.tokens.some((token) => token.word === 'осло' || token.word === 'oslo') &&
-    (groupedEntities.location?.length ?? 0) === 0
+    question.tokens.some((token) => token.word === 'осло' || token.word === 'oslo')
   ) {
-    groupedEntities.location = ['oslo']
-    entityLabels.push({ kind: 'location', label: 'Осло' })
+    if (!(groupedEntities.location ?? []).includes('oslo')) {
+      // Осло может быть и вторым городом пары («в Осло и Хельсинки»):
+      // добавляем, а не заменяем уже найденные локации.
+      groupedEntities.location = [...(groupedEntities.location ?? []), 'oslo']
+      entityLabels.push({ kind: 'location', label: 'Осло' })
+    }
+    // Пара локаций с Осло становится парой уже после выбора показателя:
+    // пересчитываем признаки пары для режима сравнения/ранга.
+    if ((groupedEntities.location?.length ?? 0) >= 2) {
+      sameKindPair = true
+      if (scan.compare > 0) {
+        compareP = 1
+      }
+    }
   }
   const ms = Math.round((performance.now() - started) * 100) / 100
 

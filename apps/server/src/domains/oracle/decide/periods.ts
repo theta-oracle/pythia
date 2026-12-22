@@ -153,7 +153,9 @@ function yearToken(tokens: Token[], i: number): number | null {
     return null
   }
   const year = Number(word)
-  return year >= 1900 && year <= 2100 ? year : null
+  // Годы вне 1900–2100 — тоже период (1800, 2100…), чтобы движок честно
+  // отказал «данных за этот период нет», а не принял 1800 за 1800 дней.
+  return year >= 1000 && year <= 2999 ? year : null
 }
 
 /** Разбор периода по нормализованному вопросу; первый сработавший приоритет выигрывает. */

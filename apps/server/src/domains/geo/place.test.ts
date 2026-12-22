@@ -214,4 +214,11 @@ describe('поиск по месту: русский и исходный тек�
     expect(matchesQuakeSearch('   ', place, label)).toBe(true)
     expect(matchesQuakeSearch('Somalia', null, null)).toBe(false)
   })
+
+  it('русская основа ищется с начала слова: «Япония» не находит «Пьяпон»', () => {
+    const myanmar = '85 km S of Pyapon, Burma (Myanmar)'
+    expect(matchesQuakeSearch('Япония', myanmar, placeLabel(myanmar))).toBe(false)
+    const japan = 'Izu Islands, Japan region'
+    expect(matchesQuakeSearch('Япония', japan, placeLabel(japan))).toBe(true)
+  })
 })

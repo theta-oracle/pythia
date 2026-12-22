@@ -9,7 +9,13 @@
  * для любого показателя с двумя названными сущностями, а не только для
  * валют, топлива и макро.
  */
-import { findMetric, type Derivation, type Frame, type MetricDescriptor } from './catalog.js'
+import {
+  findMetric,
+  type Aggregate,
+  type Derivation,
+  type Frame,
+  type MetricDescriptor,
+} from './catalog.js'
 import type { Decided } from './decide/decide.js'
 import type { GateResult } from './decide/gates.js'
 
@@ -155,6 +161,64 @@ export interface ResolvedIntent {
 }
 
 /**
+ * Действие сравнения для показателей, которые не объявляют собственное
+ * `compare`: повторяет обычный выбор действия по умолчанию для периода —
+ * накопление суммируется, у мгновенного ряда «сейчас» последнее значение,
+ * у средней величины среднее, у вероятности/максимума максимум.
+ */
+function comparisonAggregate(
+  descriptor: MetricDescriptor,
+  frame: Frame,
+  decided: Decided,
+): Aggregate {
+  const supports = (aggregate: Aggregate): boolean => descriptor.supports.includes(aggregate)
+  const explicit = decided.aggregate
+  if (explicit.explicit && explicit.choice !== 'compare' && supports(explicit.choice)) {
+    return explicit.choice
+  }
+  if (frame.period.kind === 'now') {
+    if (supports('last')) {
+      return 'last'
+    }
+  }
+  const named = decided.namedPeriod
+  const multiDay =
+    named != null &&
+    (named.kind === 'lastDays' ||
+      named.kind === 'nextDays' ||
+      named.kind === 'month' ||
+      named.kind === 'year')
+  if (multiDay && descriptor.kind === 'series') {
+    const value = descriptor.series?.value ?? ''
+    const isCount = value === '1' || /\bcount\s*\(/i.test(value)
+    if (isCount && supports('count')) {
+      return 'count'
+    }
+    if (descriptor.accumulate === true && supports('sum')) {
+      return 'sum'
+    }
+    if (descriptor.defaultAggregate === 'sum' && supports('sum')) {
+      return 'sum'
+    }
+    if (descriptor.defaultAggregate === 'max' && descriptor.worse != null && supports('max')) {
+      return 'max'
+    }
+    if (supports('avg')) {
+      return 'avg'
+    }
+  }
+  if (descriptor.defaultAggregate !== 'compare' && supports(descriptor.defaultAggregate)) {
+    return descriptor.defaultAggregate
+  }
+  for (const aggregate of ['last', 'avg', 'sum', 'max', 'min'] as const) {
+    if (supports(aggregate)) {
+      return aggregate
+    }
+  }
+  return frame.aggregate
+}
+
+/**
  * Уточняет готовую рамку после ворот: сравнение любого показателя с двумя
  * сущностями и производные действия. null — рамка остаётся прежней.
  */
@@ -178,6 +242,21 @@ export function resolveFrameIntent(
     return {
       frame: { ...frame, aggregate, mode: 'compare', derive: intent.kind },
       understood: intent.label,
+    }
+  }
+  // Сравнение пары на показателе без собственного действия compare:
+  // подбираем действие по смыслу периода, как для обычного вопроса (осадки
+  // за месяц — сумма, вероятность на завтра — максимум, температура воды за
+  // неделю — среднее, сейчас — последнее значение). Рамка ворот могла
+  // подставить defaultAggregate (last) при снятии ничьей — пересчитываем.
+  if (
+    frame.mode === 'compare' &&
+    !descriptor.supports.includes('compare') &&
+    decided.aggregate.choice === 'compare'
+  ) {
+    const target = comparisonAggregate(descriptor, frame, decided)
+    if (target !== frame.aggregate) {
+      return { frame: { ...frame, aggregate: target }, understood: '' }
     }
   }
   // Обычное сравнение пары на показателе, который не объявляет действие

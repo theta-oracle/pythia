@@ -311,14 +311,22 @@ export function scoreMetrics(
       }
     }
     // Фраза из двух слов подписи — за два свидетельства и старше одиночных.
+    // Слова фразы должны стоять рядом: «ВВП Польши» не содержит «ВВП на душу
+    // населения», хотя слова «ввп» и «на» в вопросе есть по отдельности.
+    // Однобуквенные предлоги («в») в словаре подписи не хранятся, поэтому в
+    // вопросе они пропускаются («записи в хранилище» = «записи хранилище»).
+    const phraseTokens = question.tokens.filter((token) => token.word.length > 1)
     for (const phrase of lexicon.labelPhrases) {
-      const hit = phrase.keys.every((key) =>
-        question.tokens.some(
-          (token) =>
+      const hit = phraseTokens.some((_, start) =>
+        phrase.keys.every((key, offset) => {
+          const token = phraseTokens[start + offset]
+          return (
+            token != null &&
             options.consumed[token.index] !== true &&
             !aggregateBlockedSet.has(token.index) &&
-            wordKey(token.word) === key,
-        ),
+            wordKey(token.word) === key
+          )
+        }),
       )
       if (hit) {
         strong += phrase.idf * WEIGHTS.labelPhrase

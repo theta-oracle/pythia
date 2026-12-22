@@ -577,11 +577,24 @@ export function passGates(decided: Decided): GateResult {
 
   // 0г. Неподдерживаемая валюта в вопросе о курсе — честный отказ до того,
   //     как «белорусский рубль» уведёт в страну, а «биткоин» — в голы.
+  //     «Сколько историй про криптовалюты» — не вопрос о курсе: «сколько»
+  //     само по себе курсовой уликой не является.
   const fxCue =
     decided.metric.choice === 'fx.rate' ||
     (decided.entities.currency?.length ?? 0) > 0 ||
-    hasStem(words, ['курс', 'стоит', 'стоят', 'валют', 'конверт', 'перевед', 'размен']) ||
-    words.some((word) => word.startsWith('скольк') || word === 'сколь' || word === 'скок')
+    hasStem(words, [
+      'курс',
+      'стоит',
+      'стоят',
+      'стоил',
+      'стоимост',
+      'валют',
+      'конверт',
+      'перевед',
+      'размен',
+      'обмен',
+      'дают',
+    ])
   if (fxCue) {
     const unsupported = unsupportedCurrencyLabel(words)
     if (unsupported != null) {
@@ -593,6 +606,43 @@ export function passGates(decided: Decided): GateResult {
         alternatives: [],
         understood,
       }
+    }
+  }
+
+  // Температура тела — медицинская величина, а не погода: честный отказ,
+  // чтобы «температура тела в Минске» не получила температуру воздуха.
+  if (
+    hasStem(words, ['температур']) &&
+    words.some((word) => ['тела', 'тело', 'телу', 'телом', 'теле'].includes(word))
+  ) {
+    return {
+      outcome: 'refuse',
+      frame: null,
+      reason:
+        'температура тела — не погода: в данных только температура воздуха, воды и климатические проекции',
+      known: [],
+      alternatives: [],
+      understood,
+    }
+  }
+
+  // Футбол: в данных только матчи АПЛ; чемпионаты мира и другие турниры
+  // («кто выиграл чемпионат мира по футболу 2022») — не из этого ряда.
+  const worldFootball =
+    decided.metric.choice === 'sport.matches' &&
+    ((words.some((word) => word.startsWith('чемпионат')) &&
+      words.some((word) => word.startsWith('мир'))) ||
+      words.some((word) => word.startsWith('чемпионов') || word.startsWith('лиги чемпион'))) &&
+    !words.some((word) => word === 'апл' || word.startsWith('премьер') || word.startsWith('англ'))
+  if (worldFootball) {
+    return {
+      outcome: 'refuse',
+      frame: null,
+      reason:
+        'результатов чемпионатов мира и других турниров нет в данных: собираются только матчи АПЛ — спросите, например, «какие матчи АПЛ были вчера»',
+      known: [],
+      alternatives: [],
+      understood,
     }
   }
 
@@ -747,6 +797,7 @@ export function passGates(decided: Decided): GateResult {
   if (
     airWord('богат') ||
     airWord('богач') ||
+    airWord('бедн') ||
     airWord('зарабат') ||
     airWord('доход') ||
     airWord('дольше')

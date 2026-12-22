@@ -128,6 +128,11 @@ function buildKey(raw: string): string {
   if (letters.length < 3) {
     return letters
   }
+  // «Процент» — корень, а не приставка «про» + «цент»: иначе «на сколько
+  // процентов выросло население» ложно сходится с «цены» инфляции.
+  if (letters.startsWith('процент')) {
+    return 'процент'
+  }
   let stem = letters
   for (const prefix of PREFIXES) {
     if (stem.startsWith(prefix) && stem.length - prefix.length >= MIN_ROOT) {
