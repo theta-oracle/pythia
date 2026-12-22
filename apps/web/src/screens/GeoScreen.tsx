@@ -1,8 +1,9 @@
 import { useApolloClient, useQuery } from '@apollo/client/react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Pagination } from '../components/Pagination'
-import { ChevronIcon, ExternalIcon, SearchIcon } from '../components/Icons'
+import { ExternalIcon, SearchIcon } from '../components/Icons'
 import { ExportButton, type ExportColumn } from '../components/ExportButton'
+import { Select } from '../components/Select'
 import { MetricCard } from '../components/MetricCard'
 import { OracleEmpty } from '../components/OracleEmpty'
 import { OracleLoader } from '../components/OracleLoader'
@@ -197,40 +198,26 @@ export function GeoScreen({ initialSearch = '' }: { initialSearch?: string }) {
             onChange={(event) => setSearchInput(event.target.value)}
           />
         </label>
-        <label className="field field--select">
-          <select
-            aria-label="Минимальная магнитуда"
-            value={magGte ?? ''}
-            onChange={(event) => {
-              setMagGte(event.target.value === '' ? null : Number(event.target.value))
-              setPage(1)
-            }}
-          >
-            {MAG_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-          <ChevronIcon />
-        </label>
-        <label className="field field--select">
-          <select
-            aria-label="Сортировка"
-            value={order}
-            onChange={(event) => {
-              setOrder(event.target.value)
-              setPage(1)
-            }}
-          >
-            {ORDER_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-          <ChevronIcon />
-        </label>
+        <Select
+          className="field field--select"
+          ariaLabel="Минимальная магнитуда"
+          value={magGte == null ? '' : String(magGte)}
+          options={MAG_OPTIONS}
+          onChange={(next) => {
+            setMagGte(next === '' ? null : Number(next))
+            setPage(1)
+          }}
+        />
+        <Select
+          className="field field--select"
+          ariaLabel="Сортировка"
+          value={order}
+          options={ORDER_OPTIONS}
+          onChange={(next) => {
+            setOrder(next)
+            setPage(1)
+          }}
+        />
         {filtered && (
           <button className="btn btn--ghost" type="button" onClick={resetFilters}>
             Сбросить фильтры

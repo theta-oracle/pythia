@@ -233,7 +233,7 @@ img {
 
 .app {
   position: relative;
-  z-index: 1; /* над слоем импульса */
+  z-index: 2; /* над слоем импульса и подвалом: меню списков не прячется под подвалом */
   max-width: 1120px;
   margin: 0 auto;
   padding: 16px var(--gut) 40px;
@@ -535,19 +535,23 @@ img {
   border-radius: 10px;
   box-shadow: var(--lift);
   color: var(--text);
-  transition: border-color 0.18s var(--ease);
+  transition:
+    border-color 0.18s var(--ease),
+    box-shadow 0.18s var(--ease);
 }
 
 .field:focus-within {
   border-color: var(--acc);
+  box-shadow:
+    var(--lift),
+    0 0 0 3px var(--acc-soft);
 }
 
 .field--search {
   flex: 1 1 260px;
 }
 
-.field input,
-.field select {
+.field input {
   flex: 1;
   min-width: 0;
   height: 100%;
@@ -557,11 +561,8 @@ img {
   font: 400 15px/1 var(--font);
 }
 
-.field input:focus-visible,
-.field select:focus-visible {
-  outline: 2px solid var(--acc);
-  outline-offset: 2px;
-  border-radius: 8px;
+.field input:focus-visible {
+  outline: none;
 }
 
 .field input::placeholder {
@@ -574,20 +575,173 @@ img {
 
 .field--select {
   position: relative;
-  padding-right: 10px;
-}
-
-.field--select select {
-  flex: 0 0 auto;
-  appearance: none;
-  padding-right: 22px;
-  cursor: pointer;
+  padding: 0;
 }
 
 .field__chevron {
   position: absolute;
   right: 10px;
   pointer-events: none;
+}
+
+/* ---------- Выпадающий список ---------- */
+
+.select {
+  position: relative;
+  min-width: 0;
+}
+
+.select__trigger {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* Невидимый измеритель держит ширину по самому длинному варианту:
+   выбор в списке не дёргает соседние поля тулбара. */
+.select__sizer {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.select__value {
+  grid-column: 1;
+  grid-row: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.select__trigger:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.select__trigger:focus-visible {
+  outline: none;
+}
+
+.select__trigger .field__chevron {
+  grid-column: 2;
+  grid-row: 1;
+  position: static;
+  flex: 0 0 auto;
+  transition: transform 0.18s var(--ease);
+}
+
+.select--open .select__trigger .field__chevron {
+  transform: rotate(180deg);
+}
+
+.field--select .select__trigger {
+  padding: 0 10px 0 12px;
+  font: 400 15px/1 var(--font);
+}
+
+.select__menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 40;
+  width: max-content;
+  min-width: 100%;
+  max-width: min(320px, calc(100vw - 32px));
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 6px;
+  background: var(--tile);
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  box-shadow: var(--lift-big);
+  animation: pop-in 0.18s var(--spring);
+}
+
+.select__menu--right {
+  left: auto;
+  right: 0;
+}
+
+.select__menu--up {
+  top: auto;
+  bottom: calc(100% + 8px);
+  animation-name: pop-in-up;
+}
+
+@keyframes pop-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+
+.select__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font: 500 14px/1.3 var(--font);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 0.15s var(--ease),
+    color 0.15s var(--ease);
+}
+
+.select__option-label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.select__option:hover,
+.select__option:focus-visible,
+.select__option--active {
+  background: var(--panel);
+  outline: none;
+}
+
+.select__option--selected {
+  background: var(--acc-soft);
+  color: var(--acc);
+}
+
+.select__option--selected:hover,
+.select__option--selected:focus-visible,
+.select__option--selected.select__option--active {
+  background: color-mix(in srgb, var(--acc) 18%, transparent);
+}
+
+.select__option:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.select__check {
+  flex: 0 0 auto;
 }
 
 .iconbtn {

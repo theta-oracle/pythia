@@ -1,8 +1,9 @@
 import { useApolloClient, useQuery } from '@apollo/client/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Pagination } from '../components/Pagination'
-import { ChevronIcon, SearchIcon } from '../components/Icons'
+import { SearchIcon } from '../components/Icons'
 import { ExportButton, type ExportColumn } from '../components/ExportButton'
+import { Select } from '../components/Select'
 import { MetricCard } from '../components/MetricCard'
 import { OracleEmpty } from '../components/OracleEmpty'
 import { OracleLoader } from '../components/OracleLoader'
@@ -181,23 +182,18 @@ export function FxScreen({ initialSearch = '' }: { initialSearch?: string }) {
             onChange={(event) => setSearchInput(event.target.value)}
           />
         </label>
-        <label className="field field--select">
-          <select
-            aria-label="Валюта"
-            value={currency}
-            onChange={(event) => pickCurrency(event.target.value)}
-          >
-            {currencies.some((entry) => entry.code === currency) ? null : (
-              <option value={currency}>{currency}</option>
-            )}
-            {currencies.map((entry) => (
-              <option key={entry.code} value={entry.code}>
-                {entry.code}
-              </option>
-            ))}
-          </select>
-          <ChevronIcon />
-        </label>
+        <Select
+          className="field field--select"
+          ariaLabel="Валюта"
+          value={currency}
+          options={[
+            ...(currencies.some((entry) => entry.code === currency)
+              ? []
+              : [{ value: currency, label: currency }]),
+            ...currencies.map((entry) => ({ value: entry.code, label: entry.code })),
+          ]}
+          onChange={pickCurrency}
+        />
         <ExportButton
           source="fx"
           fetchPage={fetchPage}

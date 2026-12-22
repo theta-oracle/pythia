@@ -48,6 +48,7 @@ import {
 } from '../../graphql/bi'
 import { OracleEmpty } from '../OracleEmpty'
 import { OracleLoader } from '../OracleLoader'
+import { Select } from '../Select'
 import { DrillDialog, type DrillRequest } from './DrillDialog'
 import { PulsePanel } from './PulsePanel'
 import { WidgetCard } from './WidgetCard'
@@ -688,40 +689,41 @@ export function DashboardSection({
       {draft != null && (
         <>
           <div className="bi-dashbar">
-            <label className="bi-control">
+            <div className="bi-control">
               <span>Дашборд</span>
-              <select
-                className="bi-input"
+              <Select
+                className="bi-select"
+                triggerClassName="bi-input"
+                ariaLabel="Дашборд"
                 value={draft.id ?? ''}
-                onChange={(event) => selectDashboard(event.target.value)}
                 disabled={busy != null}
-              >
-                {draft.id == null && <option value="">Новый дашборд (не сохранён)</option>}
-                {draftIdMissing && draft.id != null && (
-                  <option value={draft.id}>{draft.title || 'Без названия'}</option>
-                )}
-                {dashboards.map((entry) => (
-                  <option key={entry.id} value={entry.id}>
-                    {entry.title}
-                  </option>
-                ))}
-              </select>
-            </label>
+                options={[
+                  ...(draft.id == null
+                    ? [{ value: '', label: 'Новый дашборд (не сохранён)' }]
+                    : []),
+                  ...(draftIdMissing && draft.id != null
+                    ? [{ value: draft.id, label: draft.title || 'Без названия' }]
+                    : []),
+                  ...dashboards.map((entry) => ({ value: entry.id, label: entry.title })),
+                ]}
+                onChange={selectDashboard}
+              />
+            </div>
 
-            <label className="bi-control">
+            <div className="bi-control">
               <span>Период</span>
-              <select
-                className="bi-input"
+              <Select
+                className="bi-select"
+                triggerClassName="bi-input"
+                ariaLabel="Период"
                 value={periodOption}
-                onChange={(event) => setPeriodOption(event.target.value as PeriodOption)}
-              >
-                {PERIOD_OPTIONS.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+                options={PERIOD_OPTIONS.map((option) => ({
+                  value: option.id,
+                  label: option.label,
+                }))}
+                onChange={(next) => setPeriodOption(next as PeriodOption)}
+              />
+            </div>
 
             <label className="bi-control bi-control--check">
               <input
@@ -944,34 +946,32 @@ export function DashboardSection({
 
             {canEdit && catalog != null && catalog.dimensions.length > 0 && (
               <form className="bi-filterform bi-filterform--inline" onSubmit={addFilter}>
-                <select
-                  className="bi-input"
-                  aria-label="Измерение фильтра"
+                <Select
+                  className="bi-select"
+                  triggerClassName="bi-input"
+                  ariaLabel="Измерение фильтра"
                   value={activeDimId}
-                  onChange={(event) => {
-                    setFilterDimId(event.target.value)
+                  options={catalog.dimensions.map((dimension) => ({
+                    value: dimension.id,
+                    label: dimension.label,
+                  }))}
+                  onChange={(next) => {
+                    setFilterDimId(next)
                     setFilterValue('')
                   }}
-                >
-                  {catalog.dimensions.map((dimension) => (
-                    <option key={dimension.id} value={dimension.id}>
-                      {dimension.label}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  className="bi-input"
-                  aria-label="Значение фильтра"
+                />
+                <Select
+                  className="bi-select"
+                  triggerClassName="bi-input"
+                  ariaLabel="Значение фильтра"
                   value={activeValue}
-                  onChange={(event) => setFilterValue(event.target.value)}
                   disabled={activeDim == null || activeDim.values.length === 0}
-                >
-                  {(activeDim?.values ?? []).map((entry) => (
-                    <option key={entry.value} value={entry.value}>
-                      {entry.label}
-                    </option>
-                  ))}
-                </select>
+                  options={(activeDim?.values ?? []).map((entry) => ({
+                    value: entry.value,
+                    label: entry.label,
+                  }))}
+                  onChange={setFilterValue}
+                />
                 <button
                   type="submit"
                   className="btn btn--ghost bi-btn-sm"
@@ -1016,80 +1016,82 @@ export function DashboardSection({
                 Добавить виджет
               </h4>
               <div className="bi-builder__grid">
-                <label className="bi-control">
+                <div className="bi-control">
                   <span>Показатель</span>
-                  <select
-                    className="bi-input"
+                  <Select
+                    className="bi-select"
+                    triggerClassName="bi-input"
+                    ariaLabel="Показатель"
                     value={activeMetric?.id ?? ''}
-                    onChange={(event) => {
-                      setMetricId(event.target.value)
+                    options={catalog.metrics.map((metric) => ({
+                      value: metric.id,
+                      label: metricOptionLabel(metric),
+                    }))}
+                    onChange={(next) => {
+                      setMetricId(next)
                       setDimensionId('')
                     }}
-                  >
-                    {catalog.metrics.map((metric) => (
-                      <option key={metric.id} value={metric.id}>
-                        {metricOptionLabel(metric)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="bi-control">
+                  />
+                </div>
+                <div className="bi-control">
                   <span>Группировка</span>
-                  <select
-                    className="bi-input"
+                  <Select
+                    className="bi-select"
+                    triggerClassName="bi-input"
+                    ariaLabel="Группировка"
                     value={selectedDimId}
-                    onChange={(event) => setDimensionId(event.target.value)}
-                  >
-                    <option value="">Без группировки</option>
-                    {metricDimensions.map((dimension) => (
-                      <option key={dimension.id} value={dimension.id}>
-                        {dimension.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="bi-control">
+                    options={[
+                      { value: '', label: 'Без группировки' },
+                      ...metricDimensions.map((dimension) => ({
+                        value: dimension.id,
+                        label: dimension.label,
+                      })),
+                    ]}
+                    onChange={setDimensionId}
+                  />
+                </div>
+                <div className="bi-control">
                   <span>Действие</span>
-                  <select
-                    className="bi-input"
+                  <Select
+                    className="bi-select"
+                    triggerClassName="bi-input"
+                    ariaLabel="Действие"
                     value={action}
-                    onChange={(event) => setAction(event.target.value as BiAction)}
-                  >
-                    {ACTION_OPTIONS.map((option) => (
-                      <option key={option.id} value={option.id}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="bi-control">
+                    options={ACTION_OPTIONS.map((option) => ({
+                      value: option.id,
+                      label: option.label,
+                    }))}
+                    onChange={(next) => setAction(next as BiAction)}
+                  />
+                </div>
+                <div className="bi-control">
                   <span>Тип</span>
-                  <select
-                    className="bi-input"
+                  <Select
+                    className="bi-select"
+                    triggerClassName="bi-input"
+                    ariaLabel="Тип"
                     value={kind}
-                    onChange={(event) => setKind(event.target.value as BiWidgetKind)}
-                  >
-                    {WIDGET_KIND_OPTIONS.map((option) => (
-                      <option key={option.id} value={option.id}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="bi-control">
+                    options={WIDGET_KIND_OPTIONS.map((option) => ({
+                      value: option.id,
+                      label: option.label,
+                    }))}
+                    onChange={(next) => setKind(next as BiWidgetKind)}
+                  />
+                </div>
+                <div className="bi-control">
                   <span>Размер</span>
-                  <select
-                    className="bi-input"
+                  <Select
+                    className="bi-select"
+                    triggerClassName="bi-input"
+                    ariaLabel="Размер"
                     value={size}
-                    onChange={(event) => setSize(event.target.value as BiWidgetSize)}
-                  >
-                    {WIDGET_SIZE_OPTIONS.map((option) => (
-                      <option key={option.id} value={option.id}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                    options={WIDGET_SIZE_OPTIONS.map((option) => ({
+                      value: option.id,
+                      label: option.label,
+                    }))}
+                    onChange={(next) => setSize(next as BiWidgetSize)}
+                  />
+                </div>
                 <button type="submit" className="btn" disabled={activeMetric == null}>
                   Добавить виджет
                 </button>

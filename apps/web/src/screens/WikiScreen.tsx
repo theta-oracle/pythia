@@ -1,8 +1,9 @@
 import { useApolloClient, useQuery } from '@apollo/client/react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Pagination } from '../components/Pagination'
-import { ChevronIcon, SearchIcon } from '../components/Icons'
+import { SearchIcon } from '../components/Icons'
 import { ExportButton, type ExportColumn } from '../components/ExportButton'
+import { Select } from '../components/Select'
 import { OracleEmpty } from '../components/OracleEmpty'
 import { OracleLoader } from '../components/OracleLoader'
 import { TrendStrip } from '../components/TrendStrip'
@@ -154,23 +155,16 @@ export function WikiScreen({ initialSearch = '' }: { initialSearch?: string }) {
             onChange={(event) => setSearchInput(event.target.value)}
           />
         </label>
-        <label className="field field--select">
-          <select
-            aria-label="Сортировка"
-            value={order}
-            onChange={(event) => {
-              setOrder(event.target.value)
-              setPage(1)
-            }}
-          >
-            {ORDER_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-          <ChevronIcon />
-        </label>
+        <Select
+          className="field field--select"
+          ariaLabel="Сортировка"
+          value={order}
+          options={ORDER_OPTIONS}
+          onChange={(next) => {
+            setOrder(next)
+            setPage(1)
+          }}
+        />
         <ExportButton
           source="wiki"
           fetchPage={fetchPage}

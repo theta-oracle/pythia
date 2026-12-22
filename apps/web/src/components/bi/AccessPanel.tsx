@@ -12,12 +12,17 @@ import {
 } from '../../graphql/bi'
 import { describeError } from '../../errors'
 import { OracleLoader } from '../OracleLoader'
+import { Select } from '../Select'
 
 const ROLE_OPTIONS: readonly { id: BiRole; label: string }[] = [
   { id: 'OWNER', label: 'Владелец' },
   { id: 'ANALYST', label: 'Аналитик' },
   { id: 'VIEWER', label: 'Наблюдатель' },
 ]
+const ROLE_SELECT_OPTIONS = ROLE_OPTIONS.map((option) => ({
+  value: option.id,
+  label: option.label,
+}))
 
 /**
  * Доступ владельца: пользователи рабочего пространства с ролями и рабочие
@@ -152,25 +157,24 @@ export function AccessPanel() {
       <div className="bi-access__grid">
         <div className="bi-access__col">
           <h4 className="bi-access__subtitle">Пользователи</h4>
-          <label className="bi-control">
+          <div className="bi-control">
             <span>Рабочее пространство</span>
-            <select
-              className="bi-input bi-input--compact"
+            <Select
+              className="bi-select bi-select--compact"
+              triggerClassName="bi-input bi-input--compact"
+              ariaLabel="Рабочее пространство пользователей"
               value={activeWorkspaceId}
-              aria-label="Рабочее пространство пользователей"
-              onChange={(event) => setSelectedWorkspaceId(event.target.value)}
-            >
-              {workspaces.length === 0 ? (
-                <option value="default">Основное</option>
-              ) : (
-                workspaces.map((workspace) => (
-                  <option key={workspace.id} value={workspace.id}>
-                    {workspace.name}
-                  </option>
-                ))
-              )}
-            </select>
-          </label>
+              options={
+                workspaces.length === 0
+                  ? [{ value: 'default', label: 'Основное' }]
+                  : workspaces.map((workspace) => ({
+                      value: workspace.id,
+                      label: workspace.name,
+                    }))
+              }
+              onChange={setSelectedWorkspaceId}
+            />
+          </div>
           <p className="bi-hint">Пользователи выбранного пространства: {activeWorkspaceName}.</p>
           {usersQuery.loading && users.length === 0 && (
             <OracleLoader text="Загружаю пользователей…" />
@@ -210,19 +214,15 @@ export function AccessPanel() {
                       <td>{user.login}</td>
                       <td>{user.name}</td>
                       <td>
-                        <select
-                          className="bi-input bi-input--compact"
+                        <Select
+                          className="bi-select bi-select--compact"
+                          triggerClassName="bi-input bi-input--compact"
+                          ariaLabel={`Роль пользователя ${user.login}`}
                           value={user.role}
-                          aria-label={`Роль пользователя ${user.login}`}
                           disabled={roleBusyId != null}
-                          onChange={(event) => void changeRole(user, event.target.value as BiRole)}
-                        >
-                          {ROLE_OPTIONS.map((option) => (
-                            <option key={option.id} value={option.id}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </select>
+                          options={ROLE_SELECT_OPTIONS}
+                          onChange={(next) => void changeRole(user, next as BiRole)}
+                        />
                       </td>
                     </tr>
                   ))}
@@ -273,20 +273,17 @@ export function AccessPanel() {
                   onChange={(event) => setUserPassword(event.target.value)}
                 />
               </label>
-              <label className="bi-control">
+              <div className="bi-control">
                 <span>Роль</span>
-                <select
-                  className="bi-input"
+                <Select
+                  className="bi-select"
+                  triggerClassName="bi-input"
+                  ariaLabel="Роль"
                   value={userRole}
-                  onChange={(event) => setUserRole(event.target.value as BiRole)}
-                >
-                  {ROLE_OPTIONS.map((option) => (
-                    <option key={option.id} value={option.id}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  options={ROLE_SELECT_OPTIONS}
+                  onChange={(next) => setUserRole(next as BiRole)}
+                />
+              </div>
             </div>
             {userError != null && (
               <p className="bi-error" role="alert">

@@ -1,8 +1,8 @@
 import { useApolloClient, useQuery } from '@apollo/client/react'
 import { useCallback, useMemo, useState } from 'react'
 import { Pagination } from '../components/Pagination'
-import { ChevronIcon } from '../components/Icons'
 import { ExportButton, type ExportColumn } from '../components/ExportButton'
+import { Select } from '../components/Select'
 import { MetricCard } from '../components/MetricCard'
 import { OracleEmpty } from '../components/OracleEmpty'
 import { OracleLoader } from '../components/OracleLoader'
@@ -180,41 +180,32 @@ export function WeatherScreen() {
       />
 
       <div className="toolbar">
-        <label className="field field--select">
-          <select
-            aria-label="Локация"
-            value={location ?? ''}
-            onChange={(event) => {
-              setLocation(event.target.value === '' ? null : event.target.value)
-              setPage(1)
-            }}
-          >
-            <option value="">все локации</option>
-            {(data?.weatherLocations ?? []).map((entry) => (
-              <option key={entry.name} value={entry.name}>
-                {locationLabel(entry.name)}
-              </option>
-            ))}
-          </select>
-          <ChevronIcon />
-        </label>
-        <label className="field field--select">
-          <select
-            aria-label="Сортировка"
-            value={order}
-            onChange={(event) => {
-              setOrder(event.target.value)
-              setPage(1)
-            }}
-          >
-            {ORDER_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
-          <ChevronIcon />
-        </label>
+        <Select
+          className="field field--select"
+          ariaLabel="Локация"
+          value={location ?? ''}
+          options={[
+            { value: '', label: 'все локации' },
+            ...(data?.weatherLocations ?? []).map((entry) => ({
+              value: entry.name,
+              label: locationLabel(entry.name),
+            })),
+          ]}
+          onChange={(next) => {
+            setLocation(next === '' ? null : next)
+            setPage(1)
+          }}
+        />
+        <Select
+          className="field field--select"
+          ariaLabel="Сортировка"
+          value={order}
+          options={ORDER_OPTIONS}
+          onChange={(next) => {
+            setOrder(next)
+            setPage(1)
+          }}
+        />
         <ExportButton
           source="weather"
           fetchPage={fetchPage}

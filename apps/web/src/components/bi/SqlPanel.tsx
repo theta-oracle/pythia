@@ -5,6 +5,7 @@ import { describeError } from '../../errors'
 import { csvBlob, jsonBlob, saveBlob } from '../../export'
 import { BI_SQL_QUERY, type BiCatalog } from '../../graphql/bi'
 import { OracleLoader } from '../OracleLoader'
+import { Select } from '../Select'
 
 const SQL_LIMIT = 100
 
@@ -85,20 +86,20 @@ export function SqlPanel({ catalog }: { catalog: BiCatalog }) {
 
       <form className="bi-sql" onSubmit={submit}>
         <div className="bi-sqlbar">
-          <label className="bi-control">
+          <div className="bi-control">
             <span>Источник</span>
-            <select
-              className="bi-input"
+            <Select
+              className="bi-select"
+              triggerClassName="bi-input"
+              ariaLabel="Источник"
               value={effectiveSourceId}
-              onChange={(event) => setSourceId(event.target.value)}
-            >
-              {catalog.sources.map((source) => (
-                <option key={source.id} value={source.id}>
-                  {source.label}
-                </option>
-              ))}
-            </select>
-          </label>
+              options={catalog.sources.map((source) => ({
+                value: source.id,
+                label: source.label,
+              }))}
+              onChange={setSourceId}
+            />
+          </div>
           <span className="bi-hint">Ctrl+Enter — выполнить</span>
         </div>
         <label className="bi-control">

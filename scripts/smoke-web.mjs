@@ -174,6 +174,7 @@ function inspect(page, expectContent) {
         errorTexts,
         badStates,
         content,
+        nativeSelects: document.querySelectorAll('select').length,
         overflow: doc.scrollWidth - doc.clientWidth,
         wantsContent,
       }
@@ -204,6 +205,9 @@ function problems(verdict, consoleErrors, graphqlErrors) {
   }
   if (verdict.badStates > 0) {
     found.push(`состояние ошибки или пустоты на экране: блоков ${verdict.badStates}`)
+  }
+  if (verdict.nativeSelects > 0) {
+    found.push(`системный список select на экране: ${verdict.nativeSelects}`)
   }
   if (verdict.overflow > 1) {
     found.push(`горизонтальная прокрутка: ${verdict.overflow} px`)
